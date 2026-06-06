@@ -1,0 +1,299 @@
+import { useEffect, useState } from 'react';
+import {
+  ScrollView, View, Text, TextInput, Pressable, ActivityIndicator,
+} from 'react-native';
+import { Stack, useRouter } from 'expo-router';
+import { createInitiative, getLocalities } from '@/lib/api';
+import { C } from '@/constants/colors';
+
+export default function NouvelleInitiativeScreen() {
+  const router = useRouter();
+  const [localities, setLocalities] = useState<any[]>([]);
+  const COVERS = [
+    { value: 'school',  label: 'École',   emoji: '🏫' },
+    { value: 'water',   label: 'Forage',  emoji: '💧' },
+    { value: 'market',  label: 'Marché',  emoji: '🏪' },
+    { value: 'health',  label: 'Santé',   emoji: '🏥' },
+    { value: 'solar',   label: 'Solaire', emoji: '☀️' },
+    { value: 'road',    label: 'Piste',   emoji: '🛤️' },
+  ];
+
+  const [form, setForm] = useState({
+    title: '', description: '', locality: '' as any,
+    goal_amount: '', scope: 'GLOBAL', deadline: '', cover: 'school',
+  });
+  const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+
+  useEffect(() => {
+    getLocalities().then((d) => setLocalities(Array.isArray(d) ? d : d.results ?? [])).catch(console.error);
+  }, []);
+
+  async function handleSubmit() {
+    setSaving(true);
+    try {
+      const payload = {
+        ...form,
+        locality: Number(form.locality),
+        goal_amount: Number(form.goal_amount),
+        deadline: form.deadline || null,
+      };
+      await createInitiative(payload);
+      router.replace('/(porteur)/' as any);
+    } catch (e: any) {
+      alert(e?.response?.data?.title?.[0] ?? e?.response?.data?.detail ?? 'Erreur lors de la création');
+    } finally { setSaving(false); }
+  }
+
+  const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
+    <View style={{ gap: 6 }}>
+      <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text2 }}>{label}</Text>
+      {children}
+    </View>
+  );
+
+  const inputStyle = {
+    backgroundColor: C.surface2, borderWidth: 1, borderColor: C.border,
+    borderRadius: 13, padding: 13, fontSize: 15, color: C.text,
+  };
+
+  return (
+    <>
+      <Stack.Screen options={{
+        title: 'Soumettre une initiative',
+        headerShown: true,
+        headerBackButtonDisplayMode: 'minimal',
+      }} />
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: C.bg }}
+        contentContainerStyle={{ padding: 18, paddingBottom: 48, gap: 20 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Step indicator */}
+        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginBottom: 4 }}>
+          {[1, 2, 3].map((s) => (
+            <View key={s} style={{
+              height: 4, flex: 1, borderRadius: 2,
+              backgroundColor: s <= step ? C.green600 : C.surface3,
+            }} />
+          ))}
+        </View>
+        <Text style={{ fontSize: 14, color: C.text3 }}>Étape {step}/3</Text>
+
+        {step === 1 && (
+          <>
+            <Field label="Titre de l'initiative *">
+              <TextInput
+                value={form.title}
+                onChangeText={(v) => setForm((f) => ({ ...f, title: v }))}
+                placeholder="Ex : Réhabilitation de l'école primaire"
+                placeholderTextColor={C.text3}
+                style={inputStyle}
+                autoFocus
+              />
+            </Field>
+            <Field label="Description *">
+              <TextInput
+                value={form.description}
+                onChangeText={(v) => setForm((f) => ({ ...f, description: v }))}
+                placeholder="Décrivez l'objectif, le contexte et les réalisations prévues…"
+                placeholderTextColor={C.text3}
+                multiline numberOfLines={5}
+                style={[inputStyle, { minHeight: 110, textAlignVertical: 'top' }]}
+              />
+            </Field>
+            <Pressable
+              onPress={() => form.title && form.description ? setStep(2) : alert('Remplissez tous les champs.')}
+              style={({ pressed }) => ({
+                backgroundColor: pressed ? C.green700 : C.green600,
+                borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 8,
+              })}
+            >
+              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Suivant →</Text>
+            </Pressable>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <Field label="Catégorie *">
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {COVERS.map((c) => (
+                  <Pressable
+                    key={c.value}
+                    onPress={() => setForm((f) => ({ ...f, cover: c.value }))}
+                    style={{
+                      flexDirection: 'row', alignItems: 'center', gap: 7,
+                      paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
+                      borderWidth: 1.5,
+                      borderColor: form.cover === c.value ? C.green600 : C.border,
+                      backgroundColor: form.cover === c.value ? C.green50 : C.surface,
+                    }}
+                  >
+                    <Text style={{ fontSize: 16 }}>{c.emoji}</Text>
+                    <Text style={{
+                      fontSize: 14, fontWeight: '600',
+                      color: form.cover === c.value ? C.green700 : C.text,
+                    }}>
+                      {c.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </Field>
+
+            <Field label="Localité *">
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }}
+                contentContainerStyle={{ paddingHorizontal: 18, gap: 8 }}>
+                {localities.map((l) => (
+                  <Pressable
+                    key={l.id}
+                    onPress={() => setForm((f) => ({ ...f, locality: l.id }))}
+                    style={{
+                      paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
+                      backgroundColor: form.locality === l.id ? C.green600 : C.surface2,
+                      borderWidth: 1, borderColor: form.locality === l.id ? C.green600 : C.border,
+                    }}
+                  >
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: form.locality === l.id ? '#fff' : C.text }}>
+                      {l.name}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: form.locality === l.id ? 'rgba(255,255,255,.8)' : C.text3 }}>
+                      {l.island_display}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </Field>
+
+            <Field label="Objectif financier (€) *">
+              <TextInput
+                value={form.goal_amount}
+                onChangeText={(v) => setForm((f) => ({ ...f, goal_amount: v }))}
+                placeholder="Ex : 48000"
+                placeholderTextColor={C.text3}
+                keyboardType="numeric"
+                style={inputStyle}
+              />
+            </Field>
+
+            <Field label="Portée">
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                {[['GLOBAL', 'Global', 'Toute la diaspora'], ['LOCAL_DIASPORA', 'Local', 'Diaspora de la localité']].map(([v, lb, sub]) => (
+                  <Pressable
+                    key={v}
+                    onPress={() => setForm((f) => ({ ...f, scope: v }))}
+                    style={{
+                      flex: 1, padding: 12, borderRadius: 12,
+                      borderWidth: 1.5,
+                      borderColor: form.scope === v ? C.green600 : C.border,
+                      backgroundColor: form.scope === v ? C.green50 : C.surface,
+                    }}
+                  >
+                    <Text style={{ fontWeight: '700', color: form.scope === v ? C.green700 : C.text }}>{lb}</Text>
+                    <Text style={{ fontSize: 11.5, color: form.scope === v ? C.green700 : C.text3, marginTop: 2 }}>{sub}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </Field>
+
+            <Field label="Échéance (facultative)">
+              <TextInput
+                value={form.deadline}
+                onChangeText={(v) => setForm((f) => ({ ...f, deadline: v }))}
+                placeholder="AAAA-MM-JJ"
+                placeholderTextColor={C.text3}
+                style={inputStyle}
+              />
+            </Field>
+
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+              <Pressable
+                onPress={() => setStep(1)}
+                style={({ pressed }) => ({
+                  flex: 1, borderRadius: 14, padding: 15, alignItems: 'center',
+                  backgroundColor: pressed ? C.surface3 : C.surface2,
+                  borderWidth: 1, borderColor: C.border,
+                })}
+              >
+                <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>← Retour</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => form.locality && form.goal_amount ? setStep(3) : alert('Remplissez tous les champs.')}
+                style={({ pressed }) => ({
+                  flex: 2, backgroundColor: pressed ? C.green700 : C.green600,
+                  borderRadius: 14, padding: 15, alignItems: 'center',
+                })}
+              >
+                <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Suivant →</Text>
+              </Pressable>
+            </View>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: C.text }}>Récapitulatif</Text>
+            <View style={{ backgroundColor: C.surface, borderRadius: 18, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
+              {[
+                ['Titre', form.title],
+                ['Catégorie', COVERS.find((c) => c.value === form.cover)?.emoji + ' ' + (COVERS.find((c) => c.value === form.cover)?.label ?? form.cover)],
+                ['Localité', localities.find((l) => l.id === Number(form.locality))?.name ?? '—'],
+                ['Objectif', `${form.goal_amount} €`],
+                ['Portée', form.scope],
+                ['Échéance', form.deadline || '—'],
+              ].map(([k, v], i, arr) => (
+                <View key={k} style={{
+                  flexDirection: 'row', gap: 12, padding: 14,
+                  borderBottomWidth: i < arr.length - 1 ? 1 : 0, borderBottomColor: C.border,
+                }}>
+                  <Text style={{ fontSize: 13.5, color: C.text3, width: 80 }}>{k}</Text>
+                  <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text, flex: 1 }}>{v}</Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={{
+              flexDirection: 'row', gap: 10, backgroundColor: C.green50,
+              borderRadius: 14, padding: 14, borderWidth: 1, borderColor: `${C.green600}44`,
+            }}>
+              <Text style={{ fontSize: 20 }}>🔒</Text>
+              <Text style={{ fontSize: 13, color: C.green700, flex: 1, lineHeight: 18 }}>
+                L'initiative sera soumise à un Contrôleur qui validera les estimations avant publication aux contributeurs.
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+              <Pressable
+                onPress={() => setStep(2)}
+                style={({ pressed }) => ({
+                  flex: 1, borderRadius: 14, padding: 15, alignItems: 'center',
+                  backgroundColor: pressed ? C.surface3 : C.surface2,
+                  borderWidth: 1, borderColor: C.border,
+                })}
+              >
+                <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>← Retour</Text>
+              </Pressable>
+              <Pressable
+                onPress={handleSubmit}
+                disabled={saving}
+                style={({ pressed }) => ({
+                  flex: 2, backgroundColor: pressed ? C.green700 : C.green600,
+                  borderRadius: 14, padding: 15, alignItems: 'center',
+                  opacity: saving ? 0.7 : 1,
+                })}
+              >
+                {saving ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Soumettre ✓</Text>
+                )}
+              </Pressable>
+            </View>
+          </>
+        )}
+      </ScrollView>
+    </>
+  );
+}
