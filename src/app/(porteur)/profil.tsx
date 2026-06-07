@@ -6,7 +6,15 @@ import { clearTokens, getStoredUser } from '@/lib/auth';
 import WAvatar, { initials, avatarColor } from '@/components/WAvatar';
 import WPill from '@/components/WPill';
 import ProfileEditSheet from '@/components/ProfileEditSheet';
+import KycSheet from '@/components/KycSheet';
 import { C, fmtEur } from '@/constants/colors';
+
+const KYC_CARD: Record<string, { icon: string; label: string; color: string; sub: string }> = {
+  none:     { icon: '🪪', label: 'Identité à vérifier', color: C.stDoing,  sub: 'Obligatoire pour activer votre compte porteur.' },
+  pending:  { icon: '⏳', label: 'Vérification en cours', color: C.stDoing, sub: 'Vos documents sont en cours d\'examen.' },
+  verified: { icon: '✅', label: 'Identité vérifiée',     color: C.green600, sub: 'Votre identité est confirmée.' },
+  rejected: { icon: '⚠️', label: 'Documents rejetés',     color: C.stReject, sub: 'Soumettez à nouveau des documents conformes.' },
+};
 
 const MENU = [
   ['📁', 'Mes documents & contrats'],
@@ -19,6 +27,7 @@ export default function PorteurProfilScreen() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [editing, setEditing] = useState(false);
+  const [kycOpen, setKycOpen] = useState(false);
   const [stats, setStats] = useState({ initiatives: 0, raised: 0, tasks: 0 });
 
   useEffect(() => {
@@ -106,6 +115,29 @@ export default function PorteurProfilScreen() {
           ))}
         </View>
 
+        {/* KYC — obligatoire pour les porteurs */}
+        {(() => {
+          const k = KYC_CARD[user?.kyc_status ?? 'none'] ?? KYC_CARD.none;
+          return (
+            <Pressable
+              onPress={() => setKycOpen(true)}
+              style={({ pressed }) => ({
+                marginHorizontal: 18, marginTop: 16,
+                backgroundColor: pressed ? C.surface2 : `${k.color}12`, borderRadius: 16,
+                padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center',
+                borderWidth: 1, borderColor: `${k.color}30`,
+              })}
+            >
+              <Text style={{ fontSize: 24 }}>{k.icon}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: C.text }}>{k.label}</Text>
+                <Text style={{ fontSize: 12.5, color: C.text2, marginTop: 2, lineHeight: 17 }}>{k.sub}</Text>
+              </View>
+              <Text style={{ color: C.text3, fontSize: 18 }}>›</Text>
+            </Pressable>
+          );
+        })()}
+
         {/* Engagement score */}
         <View style={{
           marginHorizontal: 18, marginTop: 16,
@@ -164,6 +196,13 @@ export default function PorteurProfilScreen() {
         user={user}
         onClose={() => setEditing(false)}
         onSaved={(u) => setUser((prev: any) => ({ ...prev, ...u }))}
+      />
+
+      <KycSheet
+        visible={kycOpen}
+        user={user}
+        onClose={() => setKycOpen(false)}
+        onUpdated={(p) => setUser((prev: any) => ({ ...prev, ...p }))}
       />
     </>
   );

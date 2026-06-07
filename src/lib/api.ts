@@ -72,6 +72,10 @@ export const getProfile = () => api.get('/auth/profile/').then((r) => r.data);
 export const updateProfile = (data: object | FormData) =>
   api.patch('/auth/profile/', data, formCfg(data)).then((r) => r.data);
 
+// ── KYC — documents d'identité ─────────────────────────────────────────────────
+export const getKycDocuments    = (params?: object) => api.get('/auth/kyc/documents/', { params }).then((r) => r.data);
+export const uploadKycDocument  = (data: FormData)   => api.post('/auth/kyc/documents/', data, formCfg(data)).then((r) => r.data);
+
 // ── Initiatives ───────────────────────────────────────────────────────────────
 const isForm = (d: any) => typeof FormData !== 'undefined' && d instanceof FormData;
 const formCfg = (d: any) => (isForm(d) ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined);

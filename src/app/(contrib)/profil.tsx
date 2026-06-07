@@ -6,19 +6,28 @@ import { clearTokens, getStoredUser } from '@/lib/auth';
 import WAvatar, { initials, avatarColor } from '@/components/WAvatar';
 import WPill from '@/components/WPill';
 import ProfileEditSheet from '@/components/ProfileEditSheet';
+import KycSheet from '@/components/KycSheet';
 import { C, ROLE_LABEL } from '@/constants/colors';
 
-const MENU = [
-  ['🔔', 'Notifications'],
-  ['💳', 'Moyens de paiement'],
-  ['🛡️', "Vérification d'identité (KYC)"],
-  ['📄', 'Reçus & historique'],
-];
+const KYC_BADGE: Record<string, { label: string; color: string }> = {
+  none:     { label: 'À faire',    color: C.stTodo   },
+  pending:  { label: 'En attente', color: C.stDoing  },
+  verified: { label: 'Vérifié',    color: C.green600 },
+  rejected: { label: 'Rejeté',     color: C.stReject },
+};
 
 export default function ProfilScreen() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [editing, setEditing] = useState(false);
+  const [kycOpen, setKycOpen] = useState(false);
+
+  const MENU: [string, string, (() => void)?][] = [
+    ['🔔', 'Notifications'],
+    ['💳', 'Moyens de paiement'],
+    ['🛡️', "Vérification d'identité (KYC)", () => setKycOpen(true)],
+    ['📄', 'Reçus & historique'],
+  ];
 
   useEffect(() => {
     getProfile().then(setUser).catch(async () => {
@@ -115,19 +124,24 @@ export default function ProfilScreen() {
             backgroundColor: C.surface, borderRadius: 18,
             borderWidth: 1, borderColor: C.border, overflow: 'hidden',
           }}>
-            {MENU.map(([ic, lb], i) => (
-              <Pressable key={i} style={({ pressed }) => ({
-                flexDirection: 'row', alignItems: 'center', gap: 13,
-                padding: 15, paddingHorizontal: 16,
-                borderBottomWidth: i < MENU.length - 1 ? 1 : 0,
-                borderBottomColor: C.border,
-                backgroundColor: pressed ? C.surface2 : C.surface,
-              })}>
-                <Text style={{ fontSize: 18 }}>{ic}</Text>
-                <Text style={{ flex: 1, fontSize: 15, fontWeight: '500', color: C.text }}>{lb}</Text>
-                <Text style={{ color: C.text3, fontSize: 16 }}>›</Text>
-              </Pressable>
-            ))}
+            {MENU.map(([ic, lb, onPress], i) => {
+              const isKyc = lb.includes('KYC');
+              const badge = isKyc ? (KYC_BADGE[user?.kyc_status ?? 'none'] ?? KYC_BADGE.none) : null;
+              return (
+                <Pressable key={i} onPress={onPress} style={({ pressed }) => ({
+                  flexDirection: 'row', alignItems: 'center', gap: 13,
+                  padding: 15, paddingHorizontal: 16,
+                  borderBottomWidth: i < MENU.length - 1 ? 1 : 0,
+                  borderBottomColor: C.border,
+                  backgroundColor: pressed ? C.surface2 : C.surface,
+                })}>
+                  <Text style={{ fontSize: 18 }}>{ic}</Text>
+                  <Text style={{ flex: 1, fontSize: 15, fontWeight: '500', color: C.text }}>{lb}</Text>
+                  {badge && <WPill label={badge.label} color={badge.color} />}
+                  <Text style={{ color: C.text3, fontSize: 16 }}>›</Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
@@ -150,6 +164,13 @@ export default function ProfilScreen() {
         user={user}
         onClose={() => setEditing(false)}
         onSaved={(u) => setUser((prev: any) => ({ ...prev, ...u }))}
+      />
+
+      <KycSheet
+        visible={kycOpen}
+        user={user}
+        onClose={() => setKycOpen(false)}
+        onUpdated={(p) => setUser((prev: any) => ({ ...prev, ...p }))}
       />
     </>
   );
