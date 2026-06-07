@@ -3,8 +3,9 @@ import {
   ScrollView, View, Text, Pressable, Modal,
   TextInput, ActivityIndicator,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { getInitiative, createContribution, getActivityLogs } from '@/lib/api';
+import { getInitiative, createContribution, getActivityLogs, mediaUrl } from '@/lib/api';
 import WProgress from '@/components/WProgress';
 import WPill from '@/components/WPill';
 import WCover from '@/components/WCover';
@@ -15,6 +16,7 @@ const AMOUNTS = [50, 100, 250, 500, 1000];
 const METHODS = [
   { value: 'orange_money', label: 'Orange Money',   emoji: '📱' },
   { value: 'mvola',        label: 'MVola (Comores)', emoji: '📲' },
+  { value: 'hamoniya',     label: 'Hamoniya',        emoji: '🏝️' },
   { value: 'paypal',       label: 'PayPal',          emoji: '💻' },
   { value: 'manual',       label: 'Virement',        emoji: '🏦' },
 ];
@@ -58,8 +60,10 @@ export default function IniDetailScreen() {
         is_anonymous: isAnon,
       });
       setDone(true);
+      // Rafraîchit la collecte (montant + nombre de contributeurs)
+      getInitiative(Number(id)).then(setIni).catch(() => {});
     } catch (e: any) {
-      alert(e?.response?.data?.error ?? 'Erreur lors de la contribution');
+      alert(e?.response?.data?.error ?? e?.response?.data?.detail ?? 'Erreur lors de la contribution');
     } finally { setSaving(false); }
   }
 
@@ -89,7 +93,7 @@ export default function IniDetailScreen() {
         <ScrollView contentContainerStyle={{ paddingBottom: canContribute ? 110 : 32 }}>
           {/* Cover hero */}
           <View style={{ height: 230, position: 'relative' }}>
-            <WCover kind={kind} style={{ position: 'absolute', inset: 0 }} />
+            <WCover kind={kind} image={ini.image} style={{ position: 'absolute', inset: 0 }} />
             <Pressable
               onPress={() => router.back()}
               style={{
@@ -222,12 +226,18 @@ export default function IniDetailScreen() {
                     Aucune preuve disponible.
                   </Text>
                 ) : (
-                  proofs.map((p: any, i: number) => (
+                  proofs.map((p: any, i: number) => {
+                    const uri = mediaUrl(p.file);
+                    return (
                     <View key={i} style={{
                       backgroundColor: C.surface2, borderRadius: 14, padding: 13,
                       flexDirection: 'row', gap: 10, alignItems: 'center',
                     }}>
-                      <Text style={{ fontSize: 20 }}>{p.media_type === 'video' ? '🎥' : p.media_type === 'document' ? '📄' : '📷'}</Text>
+                      {uri && p.media_type !== 'document' && p.media_type !== 'video' ? (
+                        <Image source={{ uri }} style={{ width: 44, height: 44, borderRadius: 10 }} contentFit="cover" />
+                      ) : (
+                        <Text style={{ fontSize: 20 }}>{p.media_type === 'video' ? '🎥' : p.media_type === 'document' ? '📄' : '📷'}</Text>
+                      )}
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text }}>{p.caption || `Preuve #${p.id}`}</Text>
                         <Text style={{ fontSize: 12, color: C.text3, marginTop: 2 }}>{p.uploaded_by_name} · {p.uploaded_at?.slice(0, 10)}</Text>
@@ -236,7 +246,7 @@ export default function IniDetailScreen() {
                         <Text style={{ fontSize: 16 }}>🔒</Text>
                       )}
                     </View>
-                  ))
+                  ); })
                 )}
               </View>
             )}
@@ -282,7 +292,7 @@ export default function IniDetailScreen() {
             backgroundColor: 'rgba(255,255,255,.92)',
             backdropFilter: 'blur(12px)',
             borderTopWidth: 1, borderTopColor: C.border,
-          }}>
+          } as any}>
             <Pressable
               onPress={() => { setDone(false); setShowSheet(true); }}
               style={({ pressed }) => ({
@@ -327,6 +337,22 @@ export default function IniDetailScreen() {
                   <Text style={{ fontSize: 13, color: C.text3, marginBottom: 20 }}>
                     {ini.title}
                   </Text>
+
+                  {/* Scope LOCAL_DIASPORA — RM-04 */}
+                  {ini.scope === 'LOCAL_DIASPORA' && (
+                    <View style={{
+                      flexDirection: 'row', gap: 10, marginBottom: 18,
+                      backgroundColor: `${C.stDone}12`, borderRadius: 13, padding: 12,
+                      borderWidth: 1, borderColor: `${C.stDone}30`,
+                    }}>
+                      <Text style={{ fontSize: 16 }}>🏝️</Text>
+                      <Text style={{ fontSize: 12.5, color: C.text2, flex: 1, lineHeight: 18 }}>
+                        Initiative réservée à la diaspora de{' '}
+                        <Text style={{ fontWeight: '700', color: C.text }}>{ini.locality_name}</Text>.
+                        Seuls ses membres peuvent contribuer. RM-04
+                      </Text>
+                    </View>
+                  )}
 
                   {/* Amount grid */}
                   <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text2, marginBottom: 10 }}>Montant (€)</Text>

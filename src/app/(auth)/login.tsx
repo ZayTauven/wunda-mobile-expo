@@ -140,10 +140,20 @@ export default function LoginScreen() {
               </Text>
             )}
           </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/(auth)/register' as any)}
+            style={{ alignItems: 'center', marginTop: 14 }}
+          >
+            <Text style={{ fontSize: 14, color: C.text2 }}>
+              Pas encore de compte ?{' '}
+              <Text style={{ fontWeight: '700', color: C.green700 }}>Rejoindre Wunda</Text>
+            </Text>
+          </Pressable>
         </View>
 
         <Text style={{ fontSize: 12.5, color: C.text3, textAlign: 'center', marginTop: 32, lineHeight: 18 }}>
-          Accès réservé aux membres Wunda.{'\n'}
+          Porteur ou investisseur · diaspora comorienne.{'\n'}
           Traçabilité totale · Gouvernance locale ancrée.
         </Text>
       </ScrollView>

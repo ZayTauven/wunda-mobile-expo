@@ -1,16 +1,32 @@
 import { useEffect, useState } from 'react';
 import {
-  View, Text, Pressable, ScrollView, Modal,
-  TextInput, ActivityIndicator,
+  View, Text, Pressable, ScrollView, Modal, TextInput,
+  ActivityIndicator,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { getInitiative, transitionTask } from '@/lib/api';
+import {
+  getInitiative, transitionTask, createMilestone, createTask, submitForReview,
+} from '@/lib/api';
 import WCover from '@/components/WCover';
 import WPill from '@/components/WPill';
-import { C, TASK_STATUS_META, fmtEur } from '@/constants/colors';
+import ProofUploadSheet from '@/components/ProofUploadSheet';
+import { C, TASK_STATUS_META, INI_STATUS_META, fmtEur } from '@/constants/colors';
 
 const CHAIN = ['TODO', 'IN_PROGRESS', 'DONE', 'VALIDATED'] as const;
 type Status = typeof CHAIN[number];
+
+// Bandeau de cycle de vie de l'initiative selon le statut
+const LIFECYCLE: Record<string, { icon: string; title: string; sub: string }> = {
+  DRAFT:        { icon: '✏️', title: 'Brouillon', sub: 'Ajoutez vos paliers et tâches, puis soumettez au contrôle.' },
+  UNDER_REVIEW: { icon: '⏳', title: 'En cours de contrôle', sub: 'Un contrôleur examine vos estimations avant publication.' },
+  APPROVED:     { icon: '✓',  title: 'Approuvée', sub: 'Validée par le contrôle — en attente de publication.' },
+  REJECTED:     { icon: '↩️', title: 'À corriger', sub: 'Le contrôle a renvoyé l\'initiative. Ajustez puis re-soumettez.' },
+  OPEN:         { icon: '📣', title: 'Ouverte aux contributions', sub: 'La collecte est en cours.' },
+  FUNDED:       { icon: '💰', title: 'Financée', sub: 'Objectif atteint — les travaux peuvent démarrer.' },
+  IN_PROGRESS:  { icon: '🛠️', title: 'Travaux en cours', sub: 'Documentez chaque tâche pour libérer les paliers.' },
+  COMPLETED:    { icon: '🏆', title: 'Réalisée', sub: 'Toutes les tâches sont validées et scellées.' },
+  CANCELLED:    { icon: '🚫', title: 'Annulée', sub: 'Cette initiative a été annulée.' },
+};
 
 export default function PorteurManageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,23 +38,83 @@ export default function PorteurManageScreen() {
 
   // Task detail sheet
   const [sheet, setSheet] = useState<any>(null);
-  // Add proof sheet
-  const [proofFor, setProofFor] = useState<any>(null);
-  const [proofCaption, setProofCaption] = useState('');
+  // Add proof sheet — { task, thenComplete } : thenComplete passe la tâche à DONE après upload
+  const [proofFor, setProofFor] = useState<{ task: any; thenComplete: boolean } | null>(null);
+
+  // Authoring (DRAFT) : ajout de palier / tâche + soumission
+  const [msForm, setMsForm] = useState<{ title: string; budget: string } | null>(null);
+  const [taskForm, setTaskForm] = useState<{ milestone: any; title: string; budget: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  function hydrate(data: any) {
+    setIni(data);
+    const flat: any[] = [];
+    (data.milestones ?? []).forEach((m: any) =>
+      (m.tasks ?? []).forEach((t: any) => flat.push({ ...t, _ms: m.title }))
+    );
+    setTasks(flat);
+  }
+
+  async function reload() {
+    const data = await getInitiative(Number(id));
+    hydrate(data);
+    return data;
+  }
 
   useEffect(() => {
-    getInitiative(Number(id))
-      .then((data) => {
-        setIni(data);
-        const flat: any[] = [];
-        (data.milestones ?? []).forEach((m: any) =>
-          (m.tasks ?? []).forEach((t: any) => flat.push({ ...t, _ms: m.title }))
-        );
-        setTasks(flat);
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
+    reload().catch(console.error).finally(() => setLoading(false));
   }, [id]);
+
+  async function handleAddMilestone() {
+    if (!msForm?.title.trim()) { alert('Donnez un titre au palier.'); return; }
+    setBusy(true);
+    try {
+      await createMilestone({
+        initiative: Number(id),
+        title: msForm.title.trim(),
+        budget: Number(msForm.budget) || 0,
+        order: (ini?.milestones?.length ?? 0) + 1,
+      });
+      await reload();
+      setMsForm(null);
+    } catch (e: any) {
+      alert(e?.response?.data?.detail ?? 'Erreur lors de la création du palier');
+    } finally { setBusy(false); }
+  }
+
+  async function handleAddTask() {
+    if (!taskForm?.title.trim()) { alert('Donnez un titre à la tâche.'); return; }
+    setBusy(true);
+    try {
+      await createTask({
+        milestone: taskForm.milestone.id,
+        title: taskForm.title.trim(),
+        budget: Number(taskForm.budget) || 0,
+      });
+      await reload();
+      setTaskForm(null);
+    } catch (e: any) {
+      alert(e?.response?.data?.detail ?? 'Erreur lors de la création de la tâche');
+    } finally { setBusy(false); }
+  }
+
+  async function handleSubmitForReview() {
+    setBusy(true);
+    try {
+      const updated = await submitForReview(Number(id));
+      hydrate(updated);
+    } catch (e: any) {
+      alert(e?.response?.data?.error ?? e?.response?.data?.detail ?? 'Soumission refusée');
+    } finally { setBusy(false); }
+  }
+
+  async function transitionTo(task: any, next: Status) {
+    const updated = await transitionTask(task.id, next);
+    setTasks((prev) => prev.map((t) => t.id === updated.id ? { ...updated, _ms: t._ms } : t));
+    if (sheet?.id === task.id) setSheet({ ...updated, _ms: task._ms });
+    setCol(next);
+    return updated;
+  }
 
   async function advance(task: any) {
     const idx = CHAIN.indexOf(task.status as Status);
@@ -48,18 +124,28 @@ export default function PorteurManageScreen() {
       return;
     }
     if (task.status === 'IN_PROGRESS' && (task.proofs_count ?? task.proofs ?? 0) === 0) {
-      setProofFor(task);
+      setProofFor({ task, thenComplete: true });
       setSheet(null);
       return;
     }
     try {
-      const updated = await transitionTask(task.id, CHAIN[idx + 1]);
-      setTasks((prev) => prev.map((t) => t.id === updated.id ? { ...updated, _ms: t._ms } : t));
-      if (sheet?.id === task.id) setSheet({ ...updated, _ms: task._ms });
-      setCol(CHAIN[idx + 1]);
+      await transitionTo(task, CHAIN[idx + 1]);
     } catch (e: any) {
       alert(e?.response?.data?.error ?? 'Transition refusée');
     }
+  }
+
+  async function handleProofUploaded() {
+    const ctx = proofFor;
+    if (!ctx) return;
+    setTasks((prev) => prev.map((t) =>
+      t.id === ctx.task.id ? { ...t, proofs_count: (t.proofs_count ?? t.proofs ?? 0) + 1 } : t
+    ));
+    if (ctx.thenComplete && ctx.task.status === 'IN_PROGRESS') {
+      try { await transitionTo(ctx.task, 'DONE'); }
+      catch (e: any) { alert(e?.response?.data?.error ?? 'Transition refusée'); }
+    }
+    setProofFor(null);
   }
 
   if (loading) {
@@ -78,6 +164,17 @@ export default function PorteurManageScreen() {
     acc[s] = tasks.filter((t) => t.status === s).length;
     return acc;
   }, {});
+
+  const status: string = ini?.status ?? 'DRAFT';
+  const isDraft = status === 'DRAFT' || status === 'REJECTED';
+  const milestones: any[] = ini?.milestones ?? [];
+  const life = LIFECYCLE[status] ?? LIFECYCLE.DRAFT;
+  const lifeColor = INI_STATUS_META[status]?.color ?? C.stTodo;
+  const canSubmit = milestones.length > 0 && tasks.length > 0;
+  // Progression de financement (collecté / objectif)
+  const goal = Number(ini?.goal_amount ?? 0);
+  const raised = Number(ini?.total_collected ?? 0);
+  const fundPct = goal > 0 ? Math.min(100, Math.round((raised / goal) * 100)) : 0;
 
   return (
     <>
@@ -113,7 +210,22 @@ export default function PorteurManageScreen() {
             </View>
           </View>
 
-          {/* Column selector */}
+          {/* Bandeau cycle de vie */}
+          <View style={{
+            flexDirection: 'row', alignItems: 'center', gap: 11,
+            backgroundColor: `${lifeColor}12`, borderRadius: 13, padding: 12,
+            borderWidth: 1, borderColor: `${lifeColor}30`,
+            marginBottom: isDraft ? 0 : 12,
+          }}>
+            <Text style={{ fontSize: 20 }}>{life.icon}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: C.text }}>{life.title}</Text>
+              <Text style={{ fontSize: 12, color: C.text2, marginTop: 1, lineHeight: 16 }}>{life.sub}</Text>
+            </View>
+          </View>
+
+          {/* Column selector (états actifs uniquement) */}
+          {!isDraft && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }}
             contentContainerStyle={{ paddingHorizontal: 18, gap: 7 }}>
             {CHAIN.map((s) => {
@@ -150,10 +262,136 @@ export default function PorteurManageScreen() {
               );
             })}
           </ScrollView>
+          )}
         </View>
 
-        {/* Column body */}
+        {/* ===== Authoring (DRAFT / REJECTED) : paliers + tâches + soumission ===== */}
+        {isDraft ? (
+          <>
+            <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 120, gap: 14 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: C.text }}>
+                  Paliers & tâches ({milestones.length})
+                </Text>
+                <Pressable
+                  onPress={() => setMsForm({ title: '', budget: '' })}
+                  style={({ pressed }) => ({
+                    backgroundColor: pressed ? C.green700 : C.green600,
+                    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
+                  })}
+                >
+                  <Text style={{ color: '#fff', fontSize: 13.5, fontWeight: '700' }}>＋ Palier</Text>
+                </Pressable>
+              </View>
+
+              {milestones.length === 0 ? (
+                <View style={{
+                  borderWidth: 1, borderStyle: 'dashed', borderColor: C.border2,
+                  borderRadius: 16, padding: 28, alignItems: 'center', gap: 6,
+                }}>
+                  <Text style={{ fontSize: 30, opacity: 0.5 }}>🧱</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>Aucun palier</Text>
+                  <Text style={{ fontSize: 12.5, color: C.text3, textAlign: 'center', lineHeight: 18 }}>
+                    Découpez votre projet en paliers (ex : « Gros œuvre »), puis ajoutez les tâches concrètes de chacun.
+                  </Text>
+                </View>
+              ) : (
+                milestones.map((m: any, mi: number) => (
+                  <View key={m.id} style={{
+                    backgroundColor: C.surface, borderRadius: 16,
+                    borderWidth: 1, borderColor: C.border, overflow: 'hidden',
+                  }}>
+                    <View style={{ padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <View style={{
+                        width: 26, height: 26, borderRadius: 13, backgroundColor: C.surface3,
+                        alignItems: 'center', justifyContent: 'center',
+                      }}>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: C.text3 }}>{mi + 1}</Text>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 14.5, fontWeight: '700', color: C.text }}>{m.title}</Text>
+                        <Text style={{ fontSize: 12, color: C.text3, marginTop: 1 }}>
+                          {m.tasks?.length ?? 0} tâche(s) · {fmtEur(m.budget)}
+                        </Text>
+                      </View>
+                    </View>
+                    {(m.tasks ?? []).map((t: any) => (
+                      <View key={t.id} style={{
+                        flexDirection: 'row', alignItems: 'center', gap: 10,
+                        paddingHorizontal: 14, paddingVertical: 10,
+                        borderTopWidth: 1, borderTopColor: C.border,
+                      }}>
+                        <Text style={{ fontSize: 13, color: C.text3 }}>○</Text>
+                        <Text style={{ fontSize: 13.5, color: C.text, flex: 1 }}>{t.title}</Text>
+                        <Text style={{ fontSize: 12.5, fontWeight: '600', color: C.text2, fontVariant: ['tabular-nums'] }}>
+                          {fmtEur(t.budget)}
+                        </Text>
+                      </View>
+                    ))}
+                    <Pressable
+                      onPress={() => setTaskForm({ milestone: m, title: '', budget: '' })}
+                      style={({ pressed }) => ({
+                        padding: 12, alignItems: 'center',
+                        borderTopWidth: 1, borderTopColor: C.border,
+                        backgroundColor: pressed ? C.surface3 : C.surface2,
+                      })}
+                    >
+                      <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.green700 }}>＋ Ajouter une tâche</Text>
+                    </Pressable>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+
+            {/* Barre de soumission */}
+            <View style={{
+              position: 'absolute', left: 0, right: 0, bottom: 0,
+              padding: 16, paddingBottom: 30,
+              backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.border,
+            }}>
+              <Pressable
+                onPress={handleSubmitForReview}
+                disabled={busy || !canSubmit}
+                style={({ pressed }) => ({
+                  backgroundColor: pressed ? C.green700 : C.green600,
+                  borderRadius: 14, padding: 16, alignItems: 'center',
+                  opacity: busy || !canSubmit ? 0.5 : 1,
+                })}
+              >
+                {busy ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>
+                    {status === 'REJECTED' ? 'Re-soumettre au contrôle' : 'Soumettre au contrôle'}
+                  </Text>
+                )}
+              </Pressable>
+              {!canSubmit && (
+                <Text style={{ fontSize: 12, color: C.text3, textAlign: 'center', marginTop: 8 }}>
+                  Ajoutez au moins un palier et une tâche pour soumettre.
+                </Text>
+              )}
+            </View>
+          </>
+        ) : (
+        /* Column body */
         <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 48, gap: 12 }}>
+          {/* Financement (collecte) */}
+          {['OPEN', 'FUNDED', 'IN_PROGRESS', 'COMPLETED'].includes(status) && (
+            <View style={{ backgroundColor: C.surface, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: C.border, gap: 8 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <Text style={{ fontSize: 18, fontWeight: '800', color: C.text, fontVariant: ['tabular-nums'] }}>{fmtEur(raised)}</Text>
+                <Text style={{ fontSize: 13, color: C.text3, fontWeight: '600' }}>objectif {fmtEur(goal)}</Text>
+              </View>
+              <View style={{ height: 8, borderRadius: 4, backgroundColor: C.surface3, overflow: 'hidden' }}>
+                <View style={{ width: `${fundPct}%`, height: '100%', borderRadius: 4, backgroundColor: lifeColor }} />
+              </View>
+              <Text style={{ fontSize: 12, color: C.text3 }}>
+                {fundPct}% financé · {ini?.contributor_count ?? 0} contributeur(s) · {validatedCount}/{tasks.length} tâches validées
+              </Text>
+            </View>
+          )}
+
           {/* Column banners */}
           {col === 'VALIDATED' && (
             <View style={{
@@ -249,6 +487,7 @@ export default function PorteurManageScreen() {
             })
           )}
         </ScrollView>
+        )}
 
         {/* Task detail sheet */}
         <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
@@ -288,18 +527,20 @@ export default function PorteurManageScreen() {
                     ))}
                   </View>
 
-                  <Pressable
-                    onPress={() => { setProofFor(sheet); setSheet(null); setProofCaption(''); }}
-                    style={({ pressed }) => ({
-                      backgroundColor: pressed ? C.surface3 : C.surface2,
-                      borderRadius: 13, padding: 13, alignItems: 'center',
-                      flexDirection: 'row', justifyContent: 'center', gap: 8,
-                      borderWidth: 1, borderColor: C.border, marginBottom: 10,
-                    })}
-                  >
-                    <Text style={{ fontSize: 16 }}>📷</Text>
-                    <Text style={{ fontSize: 15, fontWeight: '600', color: C.text }}>Ajouter une preuve</Text>
-                  </Pressable>
+                  {sheet.status !== 'VALIDATED' && (
+                    <Pressable
+                      onPress={() => { setProofFor({ task: sheet, thenComplete: false }); setSheet(null); }}
+                      style={({ pressed }) => ({
+                        backgroundColor: pressed ? C.surface3 : C.surface2,
+                        borderRadius: 13, padding: 13, alignItems: 'center',
+                        flexDirection: 'row', justifyContent: 'center', gap: 8,
+                        borderWidth: 1, borderColor: C.border, marginBottom: 10,
+                      })}
+                    >
+                      <Text style={{ fontSize: 16 }}>📷</Text>
+                      <Text style={{ fontSize: 15, fontWeight: '600', color: C.text }}>Ajouter une preuve</Text>
+                    </Pressable>
+                  )}
 
                   {(sheet.status === 'TODO' || sheet.status === 'IN_PROGRESS') && (
                     <Pressable
@@ -346,69 +587,74 @@ export default function PorteurManageScreen() {
           </Pressable>
         </Modal>
 
-        {/* Add proof sheet */}
-        <Modal visible={!!proofFor} transparent animationType="slide" onRequestClose={() => setProofFor(null)}>
-          <Pressable
-            style={{ flex: 1, backgroundColor: 'rgba(8,14,11,.4)', justifyContent: 'flex-end' }}
-            onPress={() => setProofFor(null)}
-          >
-            <Pressable
-              onPress={(e) => e.stopPropagation()}
-              style={{ backgroundColor: C.surface, borderRadius: 26, padding: 18, paddingBottom: 36 }}
-            >
+        {/* Add proof sheet — capture réelle + upload */}
+        <ProofUploadSheet
+          visible={!!proofFor}
+          taskId={proofFor?.task?.id ?? null}
+          taskTitle={proofFor?.task?.title}
+          onClose={() => setProofFor(null)}
+          onUploaded={handleProofUploaded}
+          submitLabel={proofFor?.thenComplete ? 'Joindre & marquer terminé' : 'Joindre la preuve'}
+        />
+
+        {/* Add milestone modal */}
+        <Modal visible={!!msForm} transparent animationType="slide" onRequestClose={() => setMsForm(null)}>
+          <Pressable style={{ flex: 1, backgroundColor: 'rgba(8,14,11,.4)', justifyContent: 'flex-end' }} onPress={() => setMsForm(null)}>
+            <Pressable onPress={(e) => e.stopPropagation()} style={{ backgroundColor: C.surface, borderRadius: 26, padding: 18, paddingBottom: 36 }}>
               <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: C.border2, alignSelf: 'center', marginBottom: 16 }} />
-              <Text style={{ fontSize: 20, fontWeight: '800', color: C.text, marginBottom: 4 }}>
-                Documenter la tâche
-              </Text>
-              {proofFor && (
-                <Text style={{ fontSize: 13.5, color: C.text3, marginBottom: 16 }}>{proofFor.title}</Text>
-              )}
-
-              <Pressable style={{
-                height: 200, borderRadius: 18,
-                borderWidth: 2, borderStyle: 'dashed', borderColor: C.border2,
-                alignItems: 'center', justifyContent: 'center',
-                backgroundColor: C.surface2, marginBottom: 14,
-              }}>
-                <View style={{
-                  width: 56, height: 56, borderRadius: 28,
-                  backgroundColor: C.green600, alignItems: 'center', justifyContent: 'center', marginBottom: 12,
-                }}>
-                  <Text style={{ fontSize: 24 }}>📷</Text>
-                </View>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>Photo, vidéo ou facture</Text>
-                <Text style={{ fontSize: 12, color: C.text3, marginTop: 2 }}>appareil photo ou galerie</Text>
-              </Pressable>
-
+              <Text style={{ fontSize: 20, fontWeight: '800', color: C.text, marginBottom: 16 }}>Nouveau palier</Text>
+              <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text2, marginBottom: 6 }}>Titre du palier *</Text>
               <TextInput
-                value={proofCaption}
-                onChangeText={setProofCaption}
-                placeholder="Légende — ce que montre la preuve"
+                value={msForm?.title ?? ''}
+                onChangeText={(v) => setMsForm((f) => f && { ...f, title: v })}
+                placeholder="Ex : Gros œuvre"
                 placeholderTextColor={C.text3}
-                style={{
-                  backgroundColor: C.surface2, borderRadius: 13,
-                  borderWidth: 1, borderColor: C.border, padding: 13,
-                  fontSize: 14.5, color: C.text, marginBottom: 10,
-                }}
+                autoFocus
+                style={{ backgroundColor: C.surface2, borderRadius: 13, borderWidth: 1, borderColor: C.border, padding: 13, fontSize: 15, color: C.text, marginBottom: 12 }}
               />
+              <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text2, marginBottom: 6 }}>Budget estimé (€)</Text>
+              <TextInput
+                value={msForm?.budget ?? ''}
+                onChangeText={(v) => setMsForm((f) => f && { ...f, budget: v })}
+                placeholder="Ex : 12000"
+                placeholderTextColor={C.text3}
+                keyboardType="numeric"
+                style={{ backgroundColor: C.surface2, borderRadius: 13, borderWidth: 1, borderColor: C.border, padding: 13, fontSize: 15, color: C.text, marginBottom: 16 }}
+              />
+              <Pressable onPress={handleAddMilestone} disabled={busy} style={({ pressed }) => ({ backgroundColor: pressed ? C.green700 : C.green600, borderRadius: 14, padding: 15, alignItems: 'center', opacity: busy ? 0.6 : 1 })}>
+                {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Ajouter le palier</Text>}
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
 
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                <Text style={{ fontSize: 14, color: C.green600 }}>📍</Text>
-                <Text style={{ fontSize: 12.5, color: C.text2 }}>
-                  Position GPS · {ini?.locality_name ?? ''} · horodatée
-                </Text>
-              </View>
-
-              <Pressable
-                onPress={() => setProofFor(null)}
-                style={({ pressed }) => ({
-                  backgroundColor: pressed ? C.green700 : C.green600,
-                  borderRadius: 14, padding: 15, alignItems: 'center',
-                })}
-              >
-                <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>
-                  Joindre & marquer terminé
-                </Text>
+        {/* Add task modal */}
+        <Modal visible={!!taskForm} transparent animationType="slide" onRequestClose={() => setTaskForm(null)}>
+          <Pressable style={{ flex: 1, backgroundColor: 'rgba(8,14,11,.4)', justifyContent: 'flex-end' }} onPress={() => setTaskForm(null)}>
+            <Pressable onPress={(e) => e.stopPropagation()} style={{ backgroundColor: C.surface, borderRadius: 26, padding: 18, paddingBottom: 36 }}>
+              <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: C.border2, alignSelf: 'center', marginBottom: 16 }} />
+              <Text style={{ fontSize: 20, fontWeight: '800', color: C.text, marginBottom: 4 }}>Nouvelle tâche</Text>
+              {taskForm && <Text style={{ fontSize: 13, color: C.text3, marginBottom: 16 }}>Palier : {taskForm.milestone.title}</Text>}
+              <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text2, marginBottom: 6 }}>Intitulé de la tâche *</Text>
+              <TextInput
+                value={taskForm?.title ?? ''}
+                onChangeText={(v) => setTaskForm((f) => f && { ...f, title: v })}
+                placeholder="Ex : Couler la dalle"
+                placeholderTextColor={C.text3}
+                autoFocus
+                style={{ backgroundColor: C.surface2, borderRadius: 13, borderWidth: 1, borderColor: C.border, padding: 13, fontSize: 15, color: C.text, marginBottom: 12 }}
+              />
+              <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text2, marginBottom: 6 }}>Budget (€)</Text>
+              <TextInput
+                value={taskForm?.budget ?? ''}
+                onChangeText={(v) => setTaskForm((f) => f && { ...f, budget: v })}
+                placeholder="Ex : 3000"
+                placeholderTextColor={C.text3}
+                keyboardType="numeric"
+                style={{ backgroundColor: C.surface2, borderRadius: 13, borderWidth: 1, borderColor: C.border, padding: 13, fontSize: 15, color: C.text, marginBottom: 16 }}
+              />
+              <Pressable onPress={handleAddTask} disabled={busy} style={({ pressed }) => ({ backgroundColor: pressed ? C.green700 : C.green600, borderRadius: 14, padding: 15, alignItems: 'center', opacity: busy ? 0.6 : 1 })}>
+                {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Ajouter la tâche</Text>}
               </Pressable>
             </Pressable>
           </Pressable>

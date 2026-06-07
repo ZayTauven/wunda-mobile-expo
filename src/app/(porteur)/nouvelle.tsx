@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
-  ScrollView, View, Text, TextInput, Pressable, ActivityIndicator,
+  ScrollView, View, Text, TextInput, Pressable, ActivityIndicator, Platform,
 } from 'react-native';
+import { Image } from 'expo-image';
+import type { ImagePickerAsset } from 'expo-image-picker';
 import { Stack, useRouter } from 'expo-router';
+
+// Chargement paresseux : évite toute évaluation native au montage de l'écran
+// (le module natif peut manquer tant que le dev client n'est pas reconstruit).
+const getPicker = () => require('expo-image-picker') as typeof import('expo-image-picker');
 import { createInitiative, getLocalities } from '@/lib/api';
 import { C } from '@/constants/colors';
 
@@ -22,6 +28,7 @@ export default function NouvelleInitiativeScreen() {
     title: '', description: '', locality: '' as any,
     goal_amount: '', scope: 'GLOBAL', deadline: '', cover: 'school',
   });
+  const [photo, setPhoto] = useState<ImagePickerAsset | null>(null);
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
@@ -29,15 +36,51 @@ export default function NouvelleInitiativeScreen() {
     getLocalities().then((d) => setLocalities(Array.isArray(d) ? d : d.results ?? [])).catch(console.error);
   }, []);
 
+  async function pickPhoto() {
+    const ImagePicker = getPicker();
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+    if (!res.canceled && res.assets[0]) setPhoto(res.assets[0]);
+  }
+
+  async function takePhoto() {
+    const ImagePicker = getPicker();
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) { alert("Autorisez l'accès à l'appareil photo."); return; }
+    const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
+    if (!res.canceled && res.assets[0]) setPhoto(res.assets[0]);
+  }
+
   async function handleSubmit() {
     setSaving(true);
     try {
-      const payload = {
-        ...form,
+      const base: Record<string, any> = {
+        title: form.title,
+        description: form.description,
+        cover: form.cover,
+        scope: form.scope,
         locality: Number(form.locality),
         goal_amount: Number(form.goal_amount),
-        deadline: form.deadline || null,
       };
+      if (form.deadline) base.deadline = form.deadline;
+
+      let payload: any;
+      if (photo) {
+        // Envoi multipart avec la photo illustrative
+        const fd = new FormData();
+        Object.entries(base).forEach(([k, v]) => fd.append(k, String(v)));
+        const name = photo.fileName ?? photo.uri.split('/').pop() ?? 'initiative.jpg';
+        const mime = photo.mimeType ?? 'image/jpeg';
+        if (Platform.OS === 'web') {
+          const blob = await (await fetch(photo.uri)).blob();
+          fd.append('image', blob, name);
+        } else {
+          fd.append('image', { uri: photo.uri, name, type: mime } as any);
+        }
+        payload = fd;
+      } else {
+        payload = { ...base, deadline: form.deadline || null };
+      }
+
       await createInitiative(payload);
       router.replace('/(porteur)/' as any);
     } catch (e: any) {
@@ -143,6 +186,41 @@ export default function NouvelleInitiativeScreen() {
               </View>
             </Field>
 
+            <Field label="Photo illustrative (facultative)">
+              {photo ? (
+                <View style={{ borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: C.border }}>
+                  <Image source={{ uri: photo.uri }} style={{ width: '100%', height: 160 }} contentFit="cover" />
+                  <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.border }}>
+                    <Pressable onPress={pickPhoto} style={{ flex: 1, padding: 11, alignItems: 'center', backgroundColor: C.surface2 }}>
+                      <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text }}>Changer</Text>
+                    </Pressable>
+                    <Pressable onPress={() => setPhoto(null)} style={{ flex: 1, padding: 11, alignItems: 'center', backgroundColor: C.surface2, borderLeftWidth: 1, borderLeftColor: C.border }}>
+                      <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.stReject }}>Retirer</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Pressable onPress={takePhoto} style={({ pressed }) => ({
+                    flex: 1, height: 84, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.border2,
+                    alignItems: 'center', justifyContent: 'center', gap: 4,
+                    backgroundColor: pressed ? C.surface3 : C.surface2,
+                  })}>
+                    <Text style={{ fontSize: 22 }}>📷</Text>
+                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: C.text2 }}>Photo</Text>
+                  </Pressable>
+                  <Pressable onPress={pickPhoto} style={({ pressed }) => ({
+                    flex: 1, height: 84, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.border2,
+                    alignItems: 'center', justifyContent: 'center', gap: 4,
+                    backgroundColor: pressed ? C.surface3 : C.surface2,
+                  })}>
+                    <Text style={{ fontSize: 22 }}>🖼️</Text>
+                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: C.text2 }}>Galerie</Text>
+                  </Pressable>
+                </View>
+              )}
+            </Field>
+
             <Field label="Localité *">
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }}
                 contentContainerStyle={{ paddingHorizontal: 18, gap: 8 }}>
@@ -243,6 +321,7 @@ export default function NouvelleInitiativeScreen() {
                 ['Objectif', `${form.goal_amount} €`],
                 ['Portée', form.scope],
                 ['Échéance', form.deadline || '—'],
+                ['Photo', photo ? '✓ ajoutée' : '—'],
               ].map(([k, v], i, arr) => (
                 <View key={k} style={{
                   flexDirection: 'row', gap: 12, padding: 14,

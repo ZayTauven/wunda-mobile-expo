@@ -1,5 +1,7 @@
 import { View, Text } from 'react-native';
+import { Image } from 'expo-image';
 import { C } from '@/constants/colors';
+import { mediaUrl } from '@/lib/api';
 
 const COLORS = [C.green600, C.stDone, C.stDoing, C.stDispute, '#7c3aed', C.catWater];
 
@@ -11,8 +13,18 @@ export function avatarColor(id: number) {
 }
 
 export default function WAvatar({
-  initials: init, color = C.green600, size = 40,
-}: { initials: string; color?: string; size?: number }) {
+  initials: init, color = C.green600, size = 40, uri,
+}: { initials: string; color?: string; size?: number; uri?: string | null }) {
+  const src = mediaUrl(uri);
+  if (src) {
+    return (
+      <Image
+        source={{ uri: src }}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.surface3 }}
+        contentFit="cover"
+      />
+    );
+  }
   return (
     <View style={{
       width: size, height: size, borderRadius: size / 2,

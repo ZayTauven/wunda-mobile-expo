@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View, Text, Pressable, Modal, TextInput } from 'react-native';
+import { ScrollView, View, Text, Pressable, Modal } from 'react-native';
 import { Stack } from 'expo-router';
 import { getTasks, transitionTask } from '@/lib/api';
 import WPill from '@/components/WPill';
+import ProofUploadSheet from '@/components/ProofUploadSheet';
 import { C, TASK_STATUS_META, fmtEur } from '@/constants/colors';
 
 const CHAIN = ['TODO', 'IN_PROGRESS', 'DONE', 'VALIDATED'] as const;
@@ -12,8 +13,8 @@ export default function TachesScreen() {
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [sheet, setSheet] = useState<any>(null);
-  const [proofFor, setProofFor] = useState<any>(null);
-  const [proofCaption, setProofCaption] = useState('');
+  // proofFor : { task, thenComplete } — thenComplete passe la tâche à DONE après l'upload
+  const [proofFor, setProofFor] = useState<{ task: any; thenComplete: boolean } | null>(null);
 
   useEffect(() => {
     getTasks()
@@ -22,6 +23,13 @@ export default function TachesScreen() {
       .finally(() => setLoading(false));
   }, []);
 
+  async function transitionTo(task: any, next: Status) {
+    const updated = await transitionTask(task.id, next);
+    setTasks((prev) => prev.map((t) => t.id === updated.id ? { ...updated, _ms: t._ms } : t));
+    if (sheet?.id === task.id) setSheet(null);
+    return updated;
+  }
+
   async function advance(task: any) {
     const idx = CHAIN.indexOf(task.status as Status);
     if (idx < 0 || idx >= CHAIN.length - 1) return;
@@ -29,18 +37,32 @@ export default function TachesScreen() {
       alert('La validation est réservée à l\'agent terrain. RM-07');
       return;
     }
+    // Pour clôturer une tâche (IN_PROGRESS → DONE) sans preuve : exiger une preuve d'abord.
     if (task.status === 'IN_PROGRESS' && (task.proofs_count ?? 0) === 0) {
-      setProofFor(task);
+      setProofFor({ task, thenComplete: true });
       setSheet(null);
       return;
     }
     try {
-      const updated = await transitionTask(task.id, CHAIN[idx + 1]);
-      setTasks((prev) => prev.map((t) => t.id === updated.id ? { ...updated, _ms: t._ms } : t));
-      if (sheet?.id === task.id) setSheet(null);
+      await transitionTo(task, CHAIN[idx + 1]);
     } catch (e: any) {
       alert(e?.response?.data?.error ?? 'Transition refusée');
     }
+  }
+
+  async function handleProofUploaded() {
+    const ctx = proofFor;
+    if (!ctx) return;
+    // Incrémente le compteur de preuves localement
+    setTasks((prev) => prev.map((t) =>
+      t.id === ctx.task.id ? { ...t, proofs_count: (t.proofs_count ?? 0) + 1 } : t
+    ));
+    // Si on documentait pour clôturer : passer la tâche à DONE
+    if (ctx.thenComplete && ctx.task.status === 'IN_PROGRESS') {
+      try { await transitionTo(ctx.task, 'DONE'); }
+      catch (e: any) { alert(e?.response?.data?.error ?? 'Transition refusée'); }
+    }
+    setProofFor(null);
   }
 
   const actionable = tasks.filter((t) => t.status === 'TODO' || t.status === 'IN_PROGRESS');
@@ -209,18 +231,20 @@ export default function TachesScreen() {
                   ))}
                 </View>
 
-                <Pressable
-                  onPress={() => { setProofFor(sheet); setSheet(null); setProofCaption(''); }}
-                  style={({ pressed }) => ({
-                    backgroundColor: pressed ? C.surface3 : C.surface2,
-                    borderRadius: 13, padding: 13, alignItems: 'center',
-                    flexDirection: 'row', justifyContent: 'center', gap: 8,
-                    borderWidth: 1, borderColor: C.border, marginBottom: 10,
-                  })}
-                >
-                  <Text style={{ fontSize: 16 }}>📷</Text>
-                  <Text style={{ fontSize: 15, fontWeight: '600', color: C.text }}>Ajouter une preuve</Text>
-                </Pressable>
+                {sheet.status !== 'VALIDATED' && (
+                  <Pressable
+                    onPress={() => { setProofFor({ task: sheet, thenComplete: false }); setSheet(null); }}
+                    style={({ pressed }) => ({
+                      backgroundColor: pressed ? C.surface3 : C.surface2,
+                      borderRadius: 13, padding: 13, alignItems: 'center',
+                      flexDirection: 'row', justifyContent: 'center', gap: 8,
+                      borderWidth: 1, borderColor: C.border, marginBottom: 10,
+                    })}
+                  >
+                    <Text style={{ fontSize: 16 }}>📷</Text>
+                    <Text style={{ fontSize: 15, fontWeight: '600', color: C.text }}>Ajouter une preuve</Text>
+                  </Pressable>
+                )}
 
                 {(sheet.status === 'TODO' || sheet.status === 'IN_PROGRESS') && (
                   <Pressable
@@ -266,63 +290,15 @@ export default function TachesScreen() {
         </Pressable>
       </Modal>
 
-      {/* Add proof sheet */}
-      <Modal visible={!!proofFor} transparent animationType="slide" onRequestClose={() => setProofFor(null)}>
-        <Pressable
-          style={{ flex: 1, backgroundColor: 'rgba(8,14,11,.4)', justifyContent: 'flex-end' }}
-          onPress={() => setProofFor(null)}
-        >
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={{ backgroundColor: C.surface, borderRadius: 26, padding: 18, paddingBottom: 36 }}
-          >
-            <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: C.border2, alignSelf: 'center', marginBottom: 16 }} />
-            <Text style={{ fontSize: 20, fontWeight: '800', color: C.text, marginBottom: 4 }}>Documenter la tâche</Text>
-            {proofFor && (
-              <Text style={{ fontSize: 13.5, color: C.text3, marginBottom: 16 }}>{proofFor.title}</Text>
-            )}
-            <Pressable style={{
-              height: 200, borderRadius: 18,
-              borderWidth: 2, borderStyle: 'dashed', borderColor: C.border2,
-              alignItems: 'center', justifyContent: 'center',
-              backgroundColor: C.surface2, marginBottom: 14,
-            }}>
-              <View style={{
-                width: 56, height: 56, borderRadius: 28,
-                backgroundColor: C.green600, alignItems: 'center', justifyContent: 'center', marginBottom: 12,
-              }}>
-                <Text style={{ fontSize: 24 }}>📷</Text>
-              </View>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>Photo, vidéo ou facture</Text>
-              <Text style={{ fontSize: 12, color: C.text3, marginTop: 2 }}>appareil photo ou galerie</Text>
-            </Pressable>
-            <TextInput
-              value={proofCaption}
-              onChangeText={setProofCaption}
-              placeholder="Légende — ce que montre la preuve"
-              placeholderTextColor={C.text3}
-              style={{
-                backgroundColor: C.surface2, borderRadius: 13,
-                borderWidth: 1, borderColor: C.border, padding: 13,
-                fontSize: 14.5, color: C.text, marginBottom: 10,
-              }}
-            />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-              <Text style={{ fontSize: 14, color: C.green600 }}>📍</Text>
-              <Text style={{ fontSize: 12.5, color: C.text2 }}>Position GPS · horodatée</Text>
-            </View>
-            <Pressable
-              onPress={() => setProofFor(null)}
-              style={({ pressed }) => ({
-                backgroundColor: pressed ? C.green700 : C.green600,
-                borderRadius: 14, padding: 15, alignItems: 'center',
-              })}
-            >
-              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Joindre & marquer terminé</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {/* Add proof sheet — capture réelle + upload */}
+      <ProofUploadSheet
+        visible={!!proofFor}
+        taskId={proofFor?.task?.id ?? null}
+        taskTitle={proofFor?.task?.title}
+        onClose={() => setProofFor(null)}
+        onUploaded={handleProofUploaded}
+        submitLabel={proofFor?.thenComplete ? 'Joindre & marquer terminé' : 'Joindre la preuve'}
+      />
     </>
   );
 }

@@ -21,7 +21,8 @@ export default function ExplorerScreen() {
 
   useEffect(() => {
     Promise.all([
-      getInitiatives({ status: 'IN_PROGRESS' }),
+      // Toutes les initiatives qui acceptent des contributions
+      getInitiatives({ status__in: 'OPEN,FUNDED,IN_PROGRESS' }),
       getStoredUser(),
     ]).then(([data, u]) => {
       setInitiatives(Array.isArray(data) ? data : data.results ?? []);

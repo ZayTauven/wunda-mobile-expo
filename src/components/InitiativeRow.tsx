@@ -16,7 +16,7 @@ export default function InitiativeRow({ ini, onPress }: { ini: any; onPress: () 
       boxShadow: pressed ? 'none' : '0 1px 3px rgba(15,30,22,.05)',
       opacity: pressed ? 0.9 : 1,
     })}>
-      <WCover kind={kind} showCap={false} style={{ width: 60, height: 60, borderRadius: 13 }} />
+      <WCover kind={kind} image={ini.image} showCap={false} style={{ width: 60, height: 60, borderRadius: 13 }} />
       <View style={{ flex: 1, gap: 5 }}>
         <Text style={{ fontSize: 15, fontWeight: '700', letterSpacing: -0.2, color: C.text }} numberOfLines={2}>
           {ini.title}

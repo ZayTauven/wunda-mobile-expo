@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import {
-  ScrollView, View, Text, Pressable, Modal,
+  ScrollView, View, Text, Pressable,
   TextInput, ActivityIndicator,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { getTask, createValidation, uploadProof } from '@/lib/api';
+import { getTask, createValidation, mediaUrl } from '@/lib/api';
 import { getStoredUser } from '@/lib/auth';
 import WCover from '@/components/WCover';
 import WPill from '@/components/WPill';
+import ProofUploadSheet from '@/components/ProofUploadSheet';
 import { C, fmtEur } from '@/constants/colors';
 
 const CHECKLIST = [
@@ -30,8 +32,12 @@ export default function ValTaskDetailScreen() {
 
   // Proof upload sheet
   const [showProofSheet, setShowProofSheet] = useState(false);
-  const [proofCaption, setProofCaption] = useState('');
-  const [proofUploading, setProofUploading] = useState(false);
+
+  function handleProofUploaded(proof: any) {
+    // Ajoute la preuve terrain de l'agent/chef à la galerie locale
+    setTask((prev: any) => ({ ...prev, proofs: [...(prev?.proofs ?? []), proof] }));
+    setShowProofSheet(false);
+  }
 
   useEffect(() => {
     Promise.all([
@@ -161,16 +167,27 @@ export default function ValTaskDetailScreen() {
                   borderWidth: 1, borderColor: C.border,
                   backgroundColor: `${tone}20`,
                 }}>
-                  <WCover kind={kind} showCap={false} style={{ position: 'absolute', inset: 0 }} />
-                  <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ fontSize: 40, opacity: 0.6 }}>📷</Text>
-                  </View>
+                  {(() => {
+                    const p = proofs[activeProof];
+                    const uri = mediaUrl(p?.file);
+                    const isVideo = p?.media_type === 'video';
+                    return uri && !isVideo ? (
+                      <Image source={{ uri }} style={{ position: 'absolute', inset: 0 }} contentFit="cover" />
+                    ) : (
+                      <>
+                        <WCover kind={kind} showCap={false} style={{ position: 'absolute', inset: 0 }} />
+                        <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
+                          <Text style={{ fontSize: 40, opacity: 0.6 }}>{isVideo ? '🎥' : '📄'}</Text>
+                        </View>
+                      </>
+                    );
+                  })()}
                   <View style={{ position: 'absolute', top: 12, left: 12, backgroundColor: C.surface, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 4 }}>
                     <Text style={{ fontSize: 11.5, fontWeight: '600', fontFamily: 'monospace', color: C.text }}>
                       Photo {activeProof + 1}/{proofs.length}
                     </Text>
                   </View>
-                  <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 14 }}>
+                  <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 14, backgroundColor: 'rgba(8,14,11,.45)' }}>
                     <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600' }}>
                       {proofs[activeProof]?.caption || proofs[activeProof]?.label || `Preuve #${proofs[activeProof]?.id}`}
                     </Text>
@@ -178,21 +195,29 @@ export default function ValTaskDetailScreen() {
                 </View>
                 {/* Thumbnails */}
                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {proofs.map((_: any, i: number) => (
-                    <Pressable
-                      key={i}
-                      onPress={() => setActiveProof(i)}
-                      style={{
-                        flex: 1, height: 52, borderRadius: 11, overflow: 'hidden',
-                        borderWidth: 2, borderColor: activeProof === i ? C.green600 : 'transparent',
-                        backgroundColor: `${tone}20`,
-                      }}
-                    >
-                      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ fontSize: 18, opacity: 0.7 }}>📷</Text>
-                      </View>
-                    </Pressable>
-                  ))}
+                  {proofs.map((p: any, i: number) => {
+                    const uri = mediaUrl(p?.file);
+                    const isVideo = p?.media_type === 'video';
+                    return (
+                      <Pressable
+                        key={i}
+                        onPress={() => setActiveProof(i)}
+                        style={{
+                          flex: 1, height: 52, borderRadius: 11, overflow: 'hidden',
+                          borderWidth: 2, borderColor: activeProof === i ? C.green600 : 'transparent',
+                          backgroundColor: `${tone}20`,
+                        }}
+                      >
+                        {uri && !isVideo ? (
+                          <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" />
+                        ) : (
+                          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                            <Text style={{ fontSize: 18, opacity: 0.7 }}>{isVideo ? '🎥' : '📄'}</Text>
+                          </View>
+                        )}
+                      </Pressable>
+                    );
+                  })}
                 </View>
               </>
             ) : (
@@ -294,7 +319,7 @@ export default function ValTaskDetailScreen() {
           backdropFilter: 'blur(12px)',
           borderTopWidth: 1, borderTopColor: C.border,
           flexDirection: 'row', gap: 10,
-        }}>
+        } as any}>
           <Pressable
             onPress={() => handleValidate('rejected')}
             disabled={saving}
@@ -327,60 +352,16 @@ export default function ValTaskDetailScreen() {
           </Pressable>
         </View>
 
-        {/* Add proof sheet */}
-        <Modal visible={showProofSheet} transparent animationType="slide" onRequestClose={() => setShowProofSheet(false)}>
-          <Pressable
-            style={{ flex: 1, backgroundColor: 'rgba(8,14,11,.4)', justifyContent: 'flex-end' }}
-            onPress={() => setShowProofSheet(false)}
-          >
-            <Pressable
-              onPress={(e) => e.stopPropagation()}
-              style={{ backgroundColor: C.surface, borderRadius: 26, padding: 18, paddingBottom: 36 }}
-            >
-              <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: C.border2, alignSelf: 'center', marginBottom: 16 }} />
-              <Text style={{ fontSize: 20, fontWeight: '800', color: C.text, marginBottom: 16 }}>Ajouter une preuve</Text>
-
-              {/* Camera placeholder */}
-              <Pressable style={{
-                height: 200, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: C.border2,
-                alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface2, marginBottom: 14,
-              }}>
-                <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.green600, alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-                  <Text style={{ fontSize: 26 }}>📷</Text>
-                </View>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>Prendre une photo</Text>
-                <Text style={{ fontSize: 12, color: C.text3, marginTop: 2 }}>ou choisir depuis la galerie</Text>
-              </Pressable>
-
-              <TextInput
-                value={proofCaption}
-                onChangeText={setProofCaption}
-                placeholder="Légende — ce que montre la preuve"
-                placeholderTextColor={C.text3}
-                style={{
-                  backgroundColor: C.surface2, borderRadius: 13,
-                  borderWidth: 1, borderColor: C.border, padding: 13,
-                  fontSize: 14.5, color: C.text, marginBottom: 10,
-                }}
-              />
-
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                <Text style={{ fontSize: 14, color: C.green600 }}>📍</Text>
-                <Text style={{ fontSize: 12.5, color: C.text2 }}>Position GPS attachée automatiquement</Text>
-              </View>
-
-              <Pressable
-                onPress={() => setShowProofSheet(false)}
-                style={({ pressed }) => ({
-                  backgroundColor: pressed ? C.green700 : C.green600,
-                  borderRadius: 15, padding: 15, alignItems: 'center',
-                })}
-              >
-                <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Joindre la preuve</Text>
-              </Pressable>
-            </Pressable>
-          </Pressable>
-        </Modal>
+        {/* Add proof sheet — capture réelle terrain (agent/chef) */}
+        <ProofUploadSheet
+          visible={showProofSheet}
+          taskId={Number(id)}
+          taskTitle={task.title}
+          onClose={() => setShowProofSheet(false)}
+          onUploaded={handleProofUploaded}
+          title={isChef ? 'Preuve terrain (Chef)' : 'Preuve terrain (Agent)'}
+          submitLabel="Joindre ma preuve"
+        />
       </View>
     </>
   );

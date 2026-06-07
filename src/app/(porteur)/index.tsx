@@ -26,8 +26,16 @@ export default function PorteurHomeScreen() {
 
   const init = user ? initials(user.first_name, user.last_name) : 'P';
   const totalRaised = initiatives.reduce((s, i) => s + Number(i.total_collected ?? 0), 0);
-  const active = initiatives.filter((i) => ['IN_PROGRESS', 'OPEN', 'FUNDED'].includes(i.status));
-  const underReview = initiatives.filter((i) => i.status === 'UNDER_REVIEW' || i.status === 'DRAFT');
+  const active = initiatives.filter((i) => ['IN_PROGRESS', 'OPEN', 'FUNDED', 'COMPLETED'].includes(i.status));
+  const drafts = initiatives.filter((i) => ['DRAFT', 'REJECTED'].includes(i.status));
+  const inReview = initiatives.filter((i) => ['UNDER_REVIEW', 'APPROVED'].includes(i.status));
+
+  const DRAFT_META: Record<string, { emoji: string; label: string; color: string; hint: string }> = {
+    DRAFT:        { emoji: '✏️', label: 'Brouillon',  color: C.stTodo,  hint: 'À compléter & soumettre' },
+    REJECTED:     { emoji: '↩️', label: 'À corriger',  color: C.stReject, hint: 'Renvoyée — ajustez & re-soumettez' },
+    UNDER_REVIEW: { emoji: '⏳', label: 'Analyse en cours', color: C.stDoing, hint: 'Examinée par le contrôle' },
+    APPROVED:     { emoji: '✓',  label: 'Approuvée',   color: C.stDone,  hint: 'En attente de publication' },
+  };
 
   return (
     <>
@@ -97,33 +105,73 @@ export default function PorteurHomeScreen() {
             </>
           )}
 
-          {underReview.length > 0 && (
+          {drafts.length > 0 && (
             <>
               <Text style={{ fontSize: 15, fontWeight: '700', color: C.text, marginTop: 8 }}>
-                En attente de contrôle
+                Brouillons à finaliser
               </Text>
-              {underReview.map((i) => (
-                <View key={i.id} style={{
-                  backgroundColor: C.surface, borderRadius: 18, padding: 14,
-                  borderWidth: 1, borderColor: C.border,
-                  flexDirection: 'row', gap: 12, alignItems: 'center',
-                }}>
-                  <View style={{
-                    width: 52, height: 52, borderRadius: 12,
-                    backgroundColor: `${C.stDoing}18`, alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    <Text style={{ fontSize: 22 }}>⏳</Text>
-                  </View>
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }} numberOfLines={2}>{i.title}</Text>
-                    <Text style={{ fontSize: 12.5, color: C.text3 }}>{fmtEur(i.goal_amount)} · {i.milestones_count} paliers</Text>
-                    <WPill
-                      label={i.status === 'DRAFT' ? 'Brouillon' : 'Analyse en cours'}
-                      color={i.status === 'DRAFT' ? C.stTodo : C.stDoing}
-                    />
-                  </View>
-                </View>
-              ))}
+              {drafts.map((i) => {
+                const m = DRAFT_META[i.status] ?? DRAFT_META.DRAFT;
+                return (
+                  <Pressable
+                    key={i.id}
+                    onPress={() => router.push(`/(porteur)/initiative/${i.id}`)}
+                    style={({ pressed }) => ({
+                      backgroundColor: pressed ? C.surface2 : C.surface, borderRadius: 18, padding: 14,
+                      borderWidth: 1, borderColor: C.border,
+                      borderLeftWidth: 3, borderLeftColor: m.color,
+                      flexDirection: 'row', gap: 12, alignItems: 'center',
+                    })}
+                  >
+                    <View style={{
+                      width: 52, height: 52, borderRadius: 12,
+                      backgroundColor: `${m.color}18`, alignItems: 'center', justifyContent: 'center',
+                    }}>
+                      <Text style={{ fontSize: 22 }}>{m.emoji}</Text>
+                    </View>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }} numberOfLines={2}>{i.title}</Text>
+                      <Text style={{ fontSize: 12.5, color: C.text3 }}>{fmtEur(i.goal_amount)} · {i.milestones_count ?? 0} paliers</Text>
+                      <WPill label={m.label} color={m.color} />
+                    </View>
+                    <Text style={{ fontSize: 22, color: C.text3 }}>›</Text>
+                  </Pressable>
+                );
+              })}
+            </>
+          )}
+
+          {inReview.length > 0 && (
+            <>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: C.text, marginTop: 8 }}>
+                En analyse par le contrôle
+              </Text>
+              {inReview.map((i) => {
+                const m = DRAFT_META[i.status] ?? DRAFT_META.UNDER_REVIEW;
+                return (
+                  <Pressable
+                    key={i.id}
+                    onPress={() => router.push(`/(porteur)/initiative/${i.id}`)}
+                    style={({ pressed }) => ({
+                      backgroundColor: pressed ? C.surface2 : C.surface, borderRadius: 18, padding: 14,
+                      borderWidth: 1, borderColor: C.border,
+                      flexDirection: 'row', gap: 12, alignItems: 'center',
+                    })}
+                  >
+                    <View style={{
+                      width: 52, height: 52, borderRadius: 12,
+                      backgroundColor: `${m.color}18`, alignItems: 'center', justifyContent: 'center',
+                    }}>
+                      <Text style={{ fontSize: 22 }}>{m.emoji}</Text>
+                    </View>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }} numberOfLines={2}>{i.title}</Text>
+                      <Text style={{ fontSize: 12.5, color: C.text3 }}>{m.hint}</Text>
+                      <WPill label={m.label} color={m.color} />
+                    </View>
+                  </Pressable>
+                );
+              })}
             </>
           )}
 

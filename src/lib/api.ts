@@ -14,7 +14,20 @@ function getApiBase(): string {
 }
 
 const BASE = getApiBase();
+// Origine du serveur (sans le suffixe /api) pour résoudre les médias relatifs
+const ORIGIN = BASE.replace(/\/api\/?$/, '');
 if (__DEV__) console.log('[Wunda API] BASE =', BASE);
+
+/** Résout une URL média (preuve) en URL absolue joignable depuis l'appareil. */
+export function mediaUrl(path?: string | null): string | null {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) {
+    // DRF renvoie parfois une URL absolue pointant sur localhost/127.0.0.1 :
+    // on la réécrit vers l'hôte réel du serveur (IP LAN) pour l'appareil physique.
+    return path.replace(/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?/i, ORIGIN);
+  }
+  return `${ORIGIN}${path.startsWith('/') ? '' : '/'}${path}`;
+}
 
 const api = axios.create({ baseURL: BASE });
 
@@ -51,13 +64,27 @@ api.interceptors.response.use(
 export const login = (email: string, password: string) =>
   api.post('/auth/login/', { email, password }).then((r) => r.data);
 
+export const register = (data: object) =>
+  api.post('/auth/register/', data).then((r) => r.data);
+
 export const getProfile = () => api.get('/auth/profile/').then((r) => r.data);
 
+export const updateProfile = (data: object | FormData) =>
+  api.patch('/auth/profile/', data, formCfg(data)).then((r) => r.data);
+
 // ── Initiatives ───────────────────────────────────────────────────────────────
-export const getInitiatives   = (params?: object) => api.get('/initiatives/', { params }).then((r) => r.data);
-export const getInitiative    = (id: number)      => api.get(`/initiatives/${id}/`).then((r) => r.data);
-export const createInitiative = (data: object)    => api.post('/initiatives/', data).then((r) => r.data);
-export const submitForReview  = (id: number)      => api.post(`/initiatives/${id}/submit_for_review/`).then((r) => r.data);
+const isForm = (d: any) => typeof FormData !== 'undefined' && d instanceof FormData;
+const formCfg = (d: any) => (isForm(d) ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined);
+
+export const getInitiatives   = (params?: object)            => api.get('/initiatives/', { params }).then((r) => r.data);
+export const getInitiative    = (id: number)                 => api.get(`/initiatives/${id}/`).then((r) => r.data);
+export const createInitiative = (data: object | FormData)    => api.post('/initiatives/', data, formCfg(data)).then((r) => r.data);
+export const updateInitiative = (id: number, data: object | FormData) => api.patch(`/initiatives/${id}/`, data, formCfg(data)).then((r) => r.data);
+export const submitForReview  = (id: number)                 => api.post(`/initiatives/${id}/submit_for_review/`).then((r) => r.data);
+
+// ── Milestones ────────────────────────────────────────────────────────────────
+export const createMilestone = (data: object) => api.post('/initiatives/milestones/', data).then((r) => r.data);
+export const updateMilestone = (id: number, data: object) => api.patch(`/initiatives/milestones/${id}/`, data).then((r) => r.data);
 
 // ── Tasks ─────────────────────────────────────────────────────────────────────
 export const getTasks       = (params?: object)             => api.get('/tasks/', { params }).then((r) => r.data);

@@ -5,7 +5,8 @@ import { getProfile } from '@/lib/api';
 import { clearTokens, getStoredUser } from '@/lib/auth';
 import WAvatar, { initials, avatarColor } from '@/components/WAvatar';
 import WPill from '@/components/WPill';
-import { C, fmtEur } from '@/constants/colors';
+import ProfileEditSheet from '@/components/ProfileEditSheet';
+import { C, ROLE_LABEL } from '@/constants/colors';
 
 const MENU = [
   ['🔔', 'Notifications'],
@@ -17,6 +18,7 @@ const MENU = [
 export default function ProfilScreen() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     getProfile().then(setUser).catch(async () => {
@@ -54,14 +56,24 @@ export default function ProfilScreen() {
           borderWidth: 1, borderColor: C.border,
           padding: 20, alignItems: 'center', gap: 10,
         }}>
-          <WAvatar initials={init} color={color} size={80} />
+          <WAvatar initials={init} color={color} size={80} uri={user?.avatar} />
           <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.3, color: C.text }}>
             {user?.first_name ?? ''} {user?.last_name ?? ''}
           </Text>
           <Text style={{ fontSize: 13.5, color: C.text3 }}>
-            📍 {user?.locality_name ?? ''} · {user?.is_diaspora ? 'Diaspora' : 'Membre local'}
+            📍 {user?.locality_name ?? user?.locality?.name ?? ''} · {user?.is_diaspora ? 'Diaspora' : 'Membre local'}
           </Text>
-          <WPill label="Identité vérifiée" color={C.green600} />
+          <WPill label={ROLE_LABEL[user?.role] ?? 'Investisseur'} color={C.green600} />
+          <Pressable
+            onPress={() => setEditing(true)}
+            style={({ pressed }) => ({
+              marginTop: 4, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 11,
+              borderWidth: 1, borderColor: C.border,
+              backgroundColor: pressed ? C.surface2 : C.surface,
+            })}
+          >
+            <Text style={{ fontSize: 13.5, fontWeight: '700', color: C.text }}>✎ Modifier le profil</Text>
+          </Pressable>
         </View>
 
         {/* Stats */}
@@ -132,6 +144,13 @@ export default function ProfilScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      <ProfileEditSheet
+        visible={editing}
+        user={user}
+        onClose={() => setEditing(false)}
+        onSaved={(u) => setUser((prev: any) => ({ ...prev, ...u }))}
+      />
     </>
   );
 }

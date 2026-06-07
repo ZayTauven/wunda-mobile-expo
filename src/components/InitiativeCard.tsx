@@ -27,7 +27,7 @@ export default function InitiativeCard({ ini, onPress, featured = false }: Props
       boxShadow: pressed ? 'none' : '0 1px 4px rgba(15,30,22,.07)',
       opacity: pressed ? 0.92 : 1,
     })}>
-      <WCover kind={kind} style={{ height: featured ? 150 : 110 }} />
+      <WCover kind={kind} image={ini.image} style={{ height: featured ? 150 : 110 }} />
       <View style={{ padding: 14, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <WPill label={status.label} color={status.color} />

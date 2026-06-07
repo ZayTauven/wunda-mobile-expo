@@ -34,6 +34,13 @@
             "imageWidth": 76
           }
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Wunda accède à vos photos pour joindre des preuves aux tâches.",
+          "cameraPermission": "Wunda utilise l'appareil photo pour documenter les preuves sur le terrain."
+        }
       ]
     ],
     "experiments": {

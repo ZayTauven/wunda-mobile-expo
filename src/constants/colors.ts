@@ -61,5 +61,14 @@ export const INI_STATUS_META: Record<string, { label: string; color: string }> =
   CANCELLED:    { label: 'Annulée',      color: C.stReject },
 };
 
+export const ROLE_LABEL: Record<string, string> = {
+  member:        'Investisseur',
+  porteur:       'Porteur',
+  agent:         'Agent de vérification',
+  chef_locality: 'Chef de localité',
+  controller:    'Contrôleur',
+  admin:         'Administrateur',
+};
+
 export const fmtEur = (n: number | string) =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n));
