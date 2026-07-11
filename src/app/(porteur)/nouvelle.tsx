@@ -118,7 +118,7 @@ export default function NouvelleInitiativeScreen() {
           {[1, 2, 3].map((s) => (
             <View key={s} style={{
               height: 4, flex: 1, borderRadius: 2,
-              backgroundColor: s <= step ? C.green600 : C.surface3,
+              backgroundColor: s <= step ? C.brand600 : C.surface3,
             }} />
           ))}
         </View>
@@ -149,7 +149,7 @@ export default function NouvelleInitiativeScreen() {
             <Pressable
               onPress={() => form.title && form.description ? setStep(2) : alert('Remplissez tous les champs.')}
               style={({ pressed }) => ({
-                backgroundColor: pressed ? C.green700 : C.green600,
+                backgroundColor: pressed ? C.brand700 : C.brand600,
                 borderRadius: 14, padding: 15, alignItems: 'center', marginTop: 8,
               })}
             >
@@ -170,14 +170,14 @@ export default function NouvelleInitiativeScreen() {
                       flexDirection: 'row', alignItems: 'center', gap: 7,
                       paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
                       borderWidth: 1.5,
-                      borderColor: form.cover === c.value ? C.green600 : C.border,
-                      backgroundColor: form.cover === c.value ? C.green50 : C.surface,
+                      borderColor: form.cover === c.value ? C.brand600 : C.border,
+                      backgroundColor: form.cover === c.value ? C.brand50 : C.surface,
                     }}
                   >
                     <Text style={{ fontSize: 16 }}>{c.emoji}</Text>
                     <Text style={{
                       fontSize: 14, fontWeight: '600',
-                      color: form.cover === c.value ? C.green700 : C.text,
+                      color: form.cover === c.value ? C.brand700 : C.text,
                     }}>
                       {c.label}
                     </Text>
@@ -230,8 +230,8 @@ export default function NouvelleInitiativeScreen() {
                     onPress={() => setForm((f) => ({ ...f, locality: l.id }))}
                     style={{
                       paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
-                      backgroundColor: form.locality === l.id ? C.green600 : C.surface2,
-                      borderWidth: 1, borderColor: form.locality === l.id ? C.green600 : C.border,
+                      backgroundColor: form.locality === l.id ? C.brand600 : C.surface2,
+                      borderWidth: 1, borderColor: form.locality === l.id ? C.brand600 : C.border,
                     }}
                   >
                     <Text style={{ fontSize: 14, fontWeight: '600', color: form.locality === l.id ? '#fff' : C.text }}>
@@ -245,7 +245,7 @@ export default function NouvelleInitiativeScreen() {
               </ScrollView>
             </Field>
 
-            <Field label="Objectif financier (€) *">
+            <Field label="Objectif financier (KMF) *">
               <TextInput
                 value={form.goal_amount}
                 onChangeText={(v) => setForm((f) => ({ ...f, goal_amount: v }))}
@@ -265,12 +265,12 @@ export default function NouvelleInitiativeScreen() {
                     style={{
                       flex: 1, padding: 12, borderRadius: 12,
                       borderWidth: 1.5,
-                      borderColor: form.scope === v ? C.green600 : C.border,
-                      backgroundColor: form.scope === v ? C.green50 : C.surface,
+                      borderColor: form.scope === v ? C.brand600 : C.border,
+                      backgroundColor: form.scope === v ? C.brand50 : C.surface,
                     }}
                   >
-                    <Text style={{ fontWeight: '700', color: form.scope === v ? C.green700 : C.text }}>{lb}</Text>
-                    <Text style={{ fontSize: 11.5, color: form.scope === v ? C.green700 : C.text3, marginTop: 2 }}>{sub}</Text>
+                    <Text style={{ fontWeight: '700', color: form.scope === v ? C.brand700 : C.text }}>{lb}</Text>
+                    <Text style={{ fontSize: 11.5, color: form.scope === v ? C.brand700 : C.text3, marginTop: 2 }}>{sub}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -300,7 +300,7 @@ export default function NouvelleInitiativeScreen() {
               <Pressable
                 onPress={() => form.locality && form.goal_amount ? setStep(3) : alert('Remplissez tous les champs.')}
                 style={({ pressed }) => ({
-                  flex: 2, backgroundColor: pressed ? C.green700 : C.green600,
+                  flex: 2, backgroundColor: pressed ? C.brand700 : C.brand600,
                   borderRadius: 14, padding: 15, alignItems: 'center',
                 })}
               >
@@ -318,7 +318,7 @@ export default function NouvelleInitiativeScreen() {
                 ['Titre', form.title],
                 ['Catégorie', COVERS.find((c) => c.value === form.cover)?.emoji + ' ' + (COVERS.find((c) => c.value === form.cover)?.label ?? form.cover)],
                 ['Localité', localities.find((l) => l.id === Number(form.locality))?.name ?? '—'],
-                ['Objectif', `${form.goal_amount} €`],
+                ['Objectif', `${form.goal_amount} KMF`],
                 ['Portée', form.scope],
                 ['Échéance', form.deadline || '—'],
                 ['Photo', photo ? '✓ ajoutée' : '—'],
@@ -334,11 +334,11 @@ export default function NouvelleInitiativeScreen() {
             </View>
 
             <View style={{
-              flexDirection: 'row', gap: 10, backgroundColor: C.green50,
-              borderRadius: 14, padding: 14, borderWidth: 1, borderColor: `${C.green600}44`,
+              flexDirection: 'row', gap: 10, backgroundColor: C.brand50,
+              borderRadius: 14, padding: 14, borderWidth: 1, borderColor: `${C.brand600}44`,
             }}>
               <Text style={{ fontSize: 20 }}>🔒</Text>
-              <Text style={{ fontSize: 13, color: C.green700, flex: 1, lineHeight: 18 }}>
+              <Text style={{ fontSize: 13, color: C.brand700, flex: 1, lineHeight: 18 }}>
                 L'initiative sera soumise à un Contrôleur qui validera les estimations avant publication aux contributeurs.
               </Text>
             </View>
@@ -358,7 +358,7 @@ export default function NouvelleInitiativeScreen() {
                 onPress={handleSubmit}
                 disabled={saving}
                 style={({ pressed }) => ({
-                  flex: 2, backgroundColor: pressed ? C.green700 : C.green600,
+                  flex: 2, backgroundColor: pressed ? C.brand700 : C.brand600,
                   borderRadius: 14, padding: 15, alignItems: 'center',
                   opacity: saving ? 0.7 : 1,
                 })}

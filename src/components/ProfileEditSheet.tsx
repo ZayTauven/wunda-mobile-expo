@@ -94,7 +94,7 @@ export default function ProfileEditSheet({ visible, user, onClose, onSaved }: Pr
               <WAvatar initials={initials(firstName, lastName)} uri={user?.avatar} size={84} />
             )}
             <Pressable onPress={pickAvatar} style={{ marginTop: 8 }}>
-              <Text style={{ fontSize: 13.5, fontWeight: '700', color: C.green700 }}>Changer la photo</Text>
+              <Text style={{ fontSize: 13.5, fontWeight: '700', color: C.brand700 }}>Changer la photo</Text>
             </Pressable>
           </View>
 
@@ -116,7 +116,7 @@ export default function ProfileEditSheet({ visible, user, onClose, onSaved }: Pr
           </View>
 
           <Pressable onPress={save} disabled={saving} style={({ pressed }) => ({
-            backgroundColor: pressed ? C.green700 : C.green600, borderRadius: 14, padding: 15,
+            backgroundColor: pressed ? C.brand700 : C.brand600, borderRadius: 14, padding: 15,
             alignItems: 'center', marginTop: 18, opacity: saving ? 0.6 : 1,
           })}>
             {saving ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Enregistrer</Text>}

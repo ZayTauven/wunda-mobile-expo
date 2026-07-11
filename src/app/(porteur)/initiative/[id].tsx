@@ -6,11 +6,14 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   getInitiative, transitionTask, createMilestone, createTask, submitForReview,
+  startExecution,
 } from '@/lib/api';
 import WCover from '@/components/WCover';
 import WPill from '@/components/WPill';
 import ProofUploadSheet from '@/components/ProofUploadSheet';
-import { C, TASK_STATUS_META, INI_STATUS_META, fmtEur } from '@/constants/colors';
+import InitiativePhotosEditor from '@/components/InitiativePhotosEditor';
+import ChatSheet from '@/components/ChatSheet';
+import { C, TASK_STATUS_META, INI_STATUS_META, fmtKMF } from '@/constants/colors';
 
 const CHAIN = ['TODO', 'IN_PROGRESS', 'DONE', 'VALIDATED'] as const;
 type Status = typeof CHAIN[number];
@@ -45,6 +48,17 @@ export default function PorteurManageScreen() {
   const [msForm, setMsForm] = useState<{ title: string; budget: string } | null>(null);
   const [taskForm, setTaskForm] = useState<{ milestone: any; title: string; budget: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showChat, setShowChat] = useState(false);
+
+  async function handleStartExecution() {
+    setBusy(true);
+    try {
+      const updated = await startExecution(Number(id));
+      hydrate(updated);
+    } catch (e: any) {
+      alert(e?.response?.data?.error ?? 'Démarrage refusé');
+    } finally { setBusy(false); }
+  }
 
   function hydrate(data: any) {
     setIni(data);
@@ -151,7 +165,7 @@ export default function PorteurManageScreen() {
   if (loading) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}>
-        <ActivityIndicator color={C.green600} />
+        <ActivityIndicator color={C.brand600} />
       </View>
     );
   }
@@ -205,9 +219,19 @@ export default function PorteurManageScreen() {
                 {ini?.title ?? ''}
               </Text>
               <Text style={{ fontSize: 12.5, color: C.text3, marginTop: 1 }}>
-                {validatedCount}/{tasks.length} validées · {fmtEur(ini?.total_collected ?? 0)} reçus
+                {validatedCount}/{tasks.length} validées · {fmtKMF(ini?.total_collected ?? 0)} reçus
               </Text>
             </View>
+            <Pressable
+              onPress={() => setShowChat(true)}
+              style={({ pressed }) => ({
+                width: 38, height: 38, borderRadius: 19,
+                backgroundColor: pressed ? C.brand700 : C.brand600,
+                alignItems: 'center', justifyContent: 'center',
+              })}
+            >
+              <Text style={{ fontSize: 15 }}>💬</Text>
+            </Pressable>
           </View>
 
           {/* Bandeau cycle de vie */}
@@ -222,7 +246,45 @@ export default function PorteurManageScreen() {
               <Text style={{ fontSize: 14, fontWeight: '700', color: C.text }}>{life.title}</Text>
               <Text style={{ fontSize: 12, color: C.text2, marginTop: 1, lineHeight: 16 }}>{life.sub}</Text>
             </View>
+            {(status === 'OPEN' || status === 'FUNDED') && (
+              <Pressable
+                onPress={handleStartExecution}
+                disabled={busy}
+                style={({ pressed }) => ({
+                  backgroundColor: pressed ? C.brand700 : C.brand600,
+                  borderRadius: 11, paddingHorizontal: 12, paddingVertical: 9,
+                  opacity: busy ? 0.7 : 1,
+                })}
+              >
+                <Text style={{ color: '#fff', fontSize: 12.5, fontWeight: '700' }}>🛠️ Démarrer</Text>
+              </Pressable>
+            )}
           </View>
+
+          {/* Feedback du contrôleur — RM-14 (rectifications demandées) */}
+          {isDraft && ini?.last_review?.status === 'REJECTED' && !!ini?.last_review?.feedback && (
+            <View style={{
+              flexDirection: 'row', gap: 10, marginTop: 12,
+              backgroundColor: `${C.stReject}0f`, borderRadius: 13, padding: 12,
+              borderWidth: 1, borderColor: `${C.stReject}30`,
+            }}>
+              <Text style={{ fontSize: 16 }}>📋</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: C.text }}>
+                  Rectifications demandées par le contrôleur
+                </Text>
+                <Text style={{ fontSize: 12.5, color: C.text2, marginTop: 3, lineHeight: 18 }}>
+                  « {ini.last_review.feedback} »
+                </Text>
+                {Object.values(ini.last_review.revised_tasks ?? {}).map((rt: any, i: number) => (
+                  <Text key={i} style={{ fontSize: 12, color: C.text2, marginTop: 3 }}>
+                    • {rt.title} : {fmtKMF(rt.budget_old)} → <Text style={{ fontWeight: '700', color: C.gold700 }}>{fmtKMF(rt.budget_new)}</Text>
+                    {rt.note ? ` (${rt.note})` : ''}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          )}
 
           {/* Column selector (états actifs uniquement) */}
           {!isDraft && (
@@ -269,6 +331,10 @@ export default function PorteurManageScreen() {
         {isDraft ? (
           <>
             <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 120, gap: 14 }}>
+              <InitiativePhotosEditor
+                initiative={ini}
+                onUpdated={(p) => setIni((prev: any) => ({ ...prev, ...p }))}
+              />
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text style={{ fontSize: 16, fontWeight: '800', color: C.text }}>
                   Paliers & tâches ({milestones.length})
@@ -276,7 +342,7 @@ export default function PorteurManageScreen() {
                 <Pressable
                   onPress={() => setMsForm({ title: '', budget: '' })}
                   style={({ pressed }) => ({
-                    backgroundColor: pressed ? C.green700 : C.green600,
+                    backgroundColor: pressed ? C.brand700 : C.brand600,
                     borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
                   })}
                 >
@@ -311,7 +377,7 @@ export default function PorteurManageScreen() {
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 14.5, fontWeight: '700', color: C.text }}>{m.title}</Text>
                         <Text style={{ fontSize: 12, color: C.text3, marginTop: 1 }}>
-                          {m.tasks?.length ?? 0} tâche(s) · {fmtEur(m.budget)}
+                          {m.tasks?.length ?? 0} tâche(s) · {fmtKMF(m.budget)}
                         </Text>
                       </View>
                     </View>
@@ -324,7 +390,7 @@ export default function PorteurManageScreen() {
                         <Text style={{ fontSize: 13, color: C.text3 }}>○</Text>
                         <Text style={{ fontSize: 13.5, color: C.text, flex: 1 }}>{t.title}</Text>
                         <Text style={{ fontSize: 12.5, fontWeight: '600', color: C.text2, fontVariant: ['tabular-nums'] }}>
-                          {fmtEur(t.budget)}
+                          {fmtKMF(t.budget)}
                         </Text>
                       </View>
                     ))}
@@ -336,7 +402,7 @@ export default function PorteurManageScreen() {
                         backgroundColor: pressed ? C.surface3 : C.surface2,
                       })}
                     >
-                      <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.green700 }}>＋ Ajouter une tâche</Text>
+                      <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.brand700 }}>＋ Ajouter une tâche</Text>
                     </Pressable>
                   </View>
                 ))
@@ -353,7 +419,7 @@ export default function PorteurManageScreen() {
                 onPress={handleSubmitForReview}
                 disabled={busy || !canSubmit}
                 style={({ pressed }) => ({
-                  backgroundColor: pressed ? C.green700 : C.green600,
+                  backgroundColor: pressed ? C.brand700 : C.brand600,
                   borderRadius: 14, padding: 16, alignItems: 'center',
                   opacity: busy || !canSubmit ? 0.5 : 1,
                 })}
@@ -380,8 +446,8 @@ export default function PorteurManageScreen() {
           {['OPEN', 'FUNDED', 'IN_PROGRESS', 'COMPLETED'].includes(status) && (
             <View style={{ backgroundColor: C.surface, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: C.border, gap: 8 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Text style={{ fontSize: 18, fontWeight: '800', color: C.text, fontVariant: ['tabular-nums'] }}>{fmtEur(raised)}</Text>
-                <Text style={{ fontSize: 13, color: C.text3, fontWeight: '600' }}>objectif {fmtEur(goal)}</Text>
+                <Text style={{ fontSize: 18, fontWeight: '800', color: C.text, fontVariant: ['tabular-nums'] }}>{fmtKMF(raised)}</Text>
+                <Text style={{ fontSize: 13, color: C.text3, fontWeight: '600' }}>objectif {fmtKMF(goal)}</Text>
               </View>
               <View style={{ height: 8, borderRadius: 4, backgroundColor: C.surface3, overflow: 'hidden' }}>
                 <View style={{ width: `${fundPct}%`, height: '100%', borderRadius: 4, backgroundColor: lifeColor }} />
@@ -391,6 +457,12 @@ export default function PorteurManageScreen() {
               </Text>
             </View>
           )}
+
+          {/* Photos Avant / Après */}
+          <InitiativePhotosEditor
+            initiative={ini}
+            onUpdated={(p) => setIni((prev: any) => ({ ...prev, ...p }))}
+          />
 
           {/* Column banners */}
           {col === 'VALIDATED' && (
@@ -457,7 +529,7 @@ export default function PorteurManageScreen() {
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <Text style={{ fontSize: 13, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>
-                      {fmtEur(t.budget)}
+                      {fmtKMF(t.budget)}
                     </Text>
                     {(t.proofs_count ?? t.proofs ?? 0) > 0 && (
                       <Text style={{ fontSize: 12, color: C.text3 }}>
@@ -472,7 +544,7 @@ export default function PorteurManageScreen() {
                     <Pressable
                       onPress={(e) => { e.stopPropagation(); advance(t); }}
                       style={({ pressed }) => ({
-                        backgroundColor: pressed ? C.green700 : C.green600,
+                        backgroundColor: pressed ? C.brand700 : C.brand600,
                         borderRadius: 11, padding: 11, alignItems: 'center',
                         marginTop: 4,
                       })}
@@ -513,7 +585,7 @@ export default function PorteurManageScreen() {
 
                   <View style={{ flexDirection: 'row', gap: 10, marginBottom: 18 }}>
                     {[
-                      [fmtEur(sheet.budget), 'budget'],
+                      [fmtKMF(sheet.budget), 'budget'],
                       [String(sheet.proofs_count ?? sheet.proofs ?? 0), 'preuves'],
                       [sheet.deadline ?? '—', 'échéance'],
                     ].map(([v, l], i) => (
@@ -546,7 +618,7 @@ export default function PorteurManageScreen() {
                     <Pressable
                       onPress={() => { advance(sheet); setSheet(null); }}
                       style={({ pressed }) => ({
-                        backgroundColor: pressed ? C.green700 : C.green600,
+                        backgroundColor: pressed ? C.brand700 : C.brand600,
                         borderRadius: 14, padding: 14, alignItems: 'center',
                       })}
                     >
@@ -572,11 +644,11 @@ export default function PorteurManageScreen() {
                   {sheet.status === 'VALIDATED' && (
                     <View style={{
                       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-                      gap: 8, padding: 13, backgroundColor: C.green50,
+                      gap: 8, padding: 13, backgroundColor: C.brand50,
                       borderRadius: 13,
                     }}>
                       <Text style={{ fontSize: 14 }}>🔒</Text>
-                      <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.green700 }}>
+                      <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.brand700 }}>
                         Validée & scellée — palier libérable
                       </Text>
                     </View>
@@ -612,7 +684,7 @@ export default function PorteurManageScreen() {
                 autoFocus
                 style={{ backgroundColor: C.surface2, borderRadius: 13, borderWidth: 1, borderColor: C.border, padding: 13, fontSize: 15, color: C.text, marginBottom: 12 }}
               />
-              <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text2, marginBottom: 6 }}>Budget estimé (€)</Text>
+              <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text2, marginBottom: 6 }}>Budget estimé (KMF)</Text>
               <TextInput
                 value={msForm?.budget ?? ''}
                 onChangeText={(v) => setMsForm((f) => f && { ...f, budget: v })}
@@ -621,7 +693,7 @@ export default function PorteurManageScreen() {
                 keyboardType="numeric"
                 style={{ backgroundColor: C.surface2, borderRadius: 13, borderWidth: 1, borderColor: C.border, padding: 13, fontSize: 15, color: C.text, marginBottom: 16 }}
               />
-              <Pressable onPress={handleAddMilestone} disabled={busy} style={({ pressed }) => ({ backgroundColor: pressed ? C.green700 : C.green600, borderRadius: 14, padding: 15, alignItems: 'center', opacity: busy ? 0.6 : 1 })}>
+              <Pressable onPress={handleAddMilestone} disabled={busy} style={({ pressed }) => ({ backgroundColor: pressed ? C.brand700 : C.brand600, borderRadius: 14, padding: 15, alignItems: 'center', opacity: busy ? 0.6 : 1 })}>
                 {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Ajouter le palier</Text>}
               </Pressable>
             </Pressable>
@@ -644,7 +716,7 @@ export default function PorteurManageScreen() {
                 autoFocus
                 style={{ backgroundColor: C.surface2, borderRadius: 13, borderWidth: 1, borderColor: C.border, padding: 13, fontSize: 15, color: C.text, marginBottom: 12 }}
               />
-              <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text2, marginBottom: 6 }}>Budget (€)</Text>
+              <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text2, marginBottom: 6 }}>Budget (KMF)</Text>
               <TextInput
                 value={taskForm?.budget ?? ''}
                 onChangeText={(v) => setTaskForm((f) => f && { ...f, budget: v })}
@@ -653,12 +725,20 @@ export default function PorteurManageScreen() {
                 keyboardType="numeric"
                 style={{ backgroundColor: C.surface2, borderRadius: 13, borderWidth: 1, borderColor: C.border, padding: 13, fontSize: 15, color: C.text, marginBottom: 16 }}
               />
-              <Pressable onPress={handleAddTask} disabled={busy} style={({ pressed }) => ({ backgroundColor: pressed ? C.green700 : C.green600, borderRadius: 14, padding: 15, alignItems: 'center', opacity: busy ? 0.6 : 1 })}>
+              <Pressable onPress={handleAddTask} disabled={busy} style={({ pressed }) => ({ backgroundColor: pressed ? C.brand700 : C.brand600, borderRadius: 14, padding: 15, alignItems: 'center', opacity: busy ? 0.6 : 1 })}>
                 {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Ajouter la tâche</Text>}
               </Pressable>
             </Pressable>
           </Pressable>
         </Modal>
+
+        {/* Salon de discussion — créé à la volée pour le porteur */}
+        <ChatSheet
+          initiativeId={Number(id)}
+          title={ini?.title ?? ''}
+          visible={showChat}
+          onClose={() => setShowChat(false)}
+        />
       </View>
     </>
   );

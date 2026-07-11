@@ -7,12 +7,12 @@ import WAvatar, { initials, avatarColor } from '@/components/WAvatar';
 import WPill from '@/components/WPill';
 import ProfileEditSheet from '@/components/ProfileEditSheet';
 import KycSheet from '@/components/KycSheet';
-import { C, fmtEur } from '@/constants/colors';
+import { C, fmtKMF } from '@/constants/colors';
 
 const KYC_CARD: Record<string, { icon: string; label: string; color: string; sub: string }> = {
   none:     { icon: '🪪', label: 'Identité à vérifier', color: C.stDoing,  sub: 'Obligatoire pour activer votre compte porteur.' },
   pending:  { icon: '⏳', label: 'Vérification en cours', color: C.stDoing, sub: 'Vos documents sont en cours d\'examen.' },
-  verified: { icon: '✅', label: 'Identité vérifiée',     color: C.green600, sub: 'Votre identité est confirmée.' },
+  verified: { icon: '✅', label: 'Identité vérifiée',     color: C.brand600, sub: 'Votre identité est confirmée.' },
   rejected: { icon: '⚠️', label: 'Documents rejetés',     color: C.stReject, sub: 'Soumettez à nouveau des documents conformes.' },
 };
 
@@ -84,7 +84,7 @@ export default function PorteurProfilScreen() {
           </Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <WPill label="Porteur de projet" color={C.stDoing} />
-            <WPill label="Vérifié" color={C.green600} />
+            <WPill label="Vérifié" color={C.brand600} />
           </View>
           <Pressable
             onPress={() => setEditing(true)}
@@ -101,7 +101,7 @@ export default function PorteurProfilScreen() {
         {/* Stats */}
         <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 18, marginTop: 16 }}>
           {[
-            [fmtEur(stats.raised), 'Fonds reçus'],
+            [fmtKMF(stats.raised), 'Fonds reçus'],
             [String(stats.initiatives), 'Initiatives'],
             [String(stats.tasks), 'Tâches'],
           ].map(([v, l], i) => (

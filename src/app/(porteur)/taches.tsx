@@ -4,7 +4,7 @@ import { Stack } from 'expo-router';
 import { getTasks, transitionTask } from '@/lib/api';
 import WPill from '@/components/WPill';
 import ProofUploadSheet from '@/components/ProofUploadSheet';
-import { C, TASK_STATUS_META, fmtEur } from '@/constants/colors';
+import { C, TASK_STATUS_META, fmtKMF } from '@/constants/colors';
 
 const CHAIN = ['TODO', 'IN_PROGRESS', 'DONE', 'VALIDATED'] as const;
 type Status = typeof CHAIN[number];
@@ -117,7 +117,7 @@ export default function TachesScreen() {
                       color={TASK_STATUS_META[t.status]?.color ?? C.stTodo}
                     />
                     <Text style={{ marginLeft: 'auto', fontSize: 13, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>
-                      {fmtEur(t.budget)}
+                      {fmtKMF(t.budget)}
                     </Text>
                   </View>
                   <Text style={{ fontSize: 14.5, fontWeight: '600', color: C.text, lineHeight: 19 }}>
@@ -133,7 +133,7 @@ export default function TachesScreen() {
                   <Pressable
                     onPress={(e) => { e.stopPropagation(); advance(t); }}
                     style={({ pressed }) => ({
-                      backgroundColor: pressed ? C.green700 : C.green600,
+                      backgroundColor: pressed ? C.brand700 : C.brand600,
                       borderRadius: 11, padding: 11, alignItems: 'center',
                     })}
                   >
@@ -178,7 +178,7 @@ export default function TachesScreen() {
                       </Text>
                     </View>
                     <Text style={{ fontSize: 13, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>
-                      {fmtEur(t.budget)}
+                      {fmtKMF(t.budget)}
                     </Text>
                   </Pressable>
                 ))}
@@ -217,7 +217,7 @@ export default function TachesScreen() {
 
                 <View style={{ flexDirection: 'row', gap: 10, marginBottom: 18 }}>
                   {[
-                    [fmtEur(sheet.budget), 'budget'],
+                    [fmtKMF(sheet.budget), 'budget'],
                     [String(sheet.proofs_count ?? 0), 'preuves'],
                     [sheet.deadline ?? '—', 'échéance'],
                   ].map(([v, l], i) => (
@@ -250,7 +250,7 @@ export default function TachesScreen() {
                   <Pressable
                     onPress={() => { advance(sheet); }}
                     style={({ pressed }) => ({
-                      backgroundColor: pressed ? C.green700 : C.green600,
+                      backgroundColor: pressed ? C.brand700 : C.brand600,
                       borderRadius: 14, padding: 14, alignItems: 'center',
                     })}
                   >
@@ -276,10 +276,10 @@ export default function TachesScreen() {
                 {sheet.status === 'VALIDATED' && (
                   <View style={{
                     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-                    gap: 8, padding: 13, backgroundColor: C.green50, borderRadius: 13,
+                    gap: 8, padding: 13, backgroundColor: C.brand50, borderRadius: 13,
                   }}>
                     <Text style={{ fontSize: 14 }}>🔒</Text>
-                    <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.green700 }}>
+                    <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.brand700 }}>
                       Validée & scellée — palier libérable
                     </Text>
                   </View>

@@ -8,7 +8,8 @@ import { getStoredUser } from '@/lib/auth';
 import InitiativeCard from '@/components/InitiativeCard';
 import InitiativeRow from '@/components/InitiativeRow';
 import WAvatar, { initials, avatarColor } from '@/components/WAvatar';
-import { C, fmtEur } from '@/constants/colors';
+import NotifBell from '@/components/NotifBell';
+import { C, fmtKMF } from '@/constants/colors';
 
 const CHIPS = ['Toutes', 'Grande Comore', 'Anjouan', 'Mohéli', 'Éducation', 'Santé'];
 
@@ -52,24 +53,27 @@ export default function ExplorerScreen() {
               Agir au pays
             </Text>
           </View>
-          <WAvatar
-            initials={init}
-            color={C.green600}
-            size={44}
-          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <NotifBell />
+            <WAvatar
+              initials={init}
+              color={C.brand600}
+              size={44}
+            />
+          </View>
         </View>
 
         {/* Impact banner */}
         <View style={{
           marginHorizontal: 18, borderRadius: 18, padding: 18,
-          backgroundColor: C.green600, overflow: 'hidden',
-          boxShadow: `0 6px 20px ${C.green600}44`,
+          backgroundColor: C.brand600, overflow: 'hidden',
+          boxShadow: `0 6px 20px ${C.brand600}44`,
         }}>
           <Text style={{ fontSize: 12.5, fontWeight: '600', color: 'rgba(255,255,255,.85)' }}>
             Impact collectif
           </Text>
           <Text style={{ fontSize: 30, fontWeight: '800', letterSpacing: -0.5, color: '#fff', marginTop: 4, fontVariant: ['tabular-nums'] }}>
-            {fmtEur(initiatives.reduce((s, i) => s + Number(i.total_collected ?? 0), 0))}
+            {fmtKMF(initiatives.reduce((s, i) => s + Number(i.total_collected ?? 0), 0))}
           </Text>
           <View style={{ flexDirection: 'row', gap: 24, marginTop: 12 }}>
             <View>
@@ -107,8 +111,8 @@ export default function ExplorerScreen() {
               onPress={() => setChip(c)}
               style={{
                 paddingHorizontal: 14, paddingVertical: 8, borderRadius: 11,
-                backgroundColor: chip === c ? C.green600 : C.surface2,
-                borderWidth: 1, borderColor: chip === c ? C.green600 : C.border,
+                backgroundColor: chip === c ? C.brand600 : C.surface2,
+                borderWidth: 1, borderColor: chip === c ? C.brand600 : C.border,
               }}
             >
               <Text style={{

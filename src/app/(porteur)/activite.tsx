@@ -5,9 +5,9 @@ import { getActivityLogs } from '@/lib/api';
 import { C } from '@/constants/colors';
 
 const LOG_META: Record<string, { icon: string; color: string }> = {
-  TASK_VALIDATED:   { icon: '✓',  color: C.green600 },
+  TASK_VALIDATED:   { icon: '✓',  color: C.brand600 },
   TASK_REJECTED:    { icon: '✕',  color: C.stReject },
-  CONTRIBUTION:     { icon: '💶', color: C.green600 },
+  CONTRIBUTION:     { icon: '💶', color: C.brand600 },
   PROOF_ADDED:      { icon: '📷', color: C.stDoing  },
   PROOF_VALIDATED:  { icon: '🔒', color: C.stDone   },
   MILESTONE_FUNDED: { icon: '💰', color: C.stDone   },
@@ -56,7 +56,7 @@ export default function PorteurActiviteScreen() {
             </View>
           ) : (
             logs.map((e, i) => {
-              const meta = LOG_META[e.action] ?? { icon: '⚡', color: C.green600 };
+              const meta = LOG_META[e.action] ?? { icon: '⚡', color: C.brand600 };
               return (
                 <View key={i} style={{
                   flexDirection: 'row', gap: 13, paddingVertical: 14,

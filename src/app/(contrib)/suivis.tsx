@@ -3,7 +3,7 @@ import { ScrollView, View, Text, Pressable } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { getContributions, getActivityLogs } from '@/lib/api';
 import InitiativeRow from '@/components/InitiativeRow';
-import { C, fmtEur } from '@/constants/colors';
+import { C, fmtKMF } from '@/constants/colors';
 
 export default function SuivisScreen() {
   const router = useRouter();
@@ -51,14 +51,14 @@ export default function SuivisScreen() {
         {totalGiven > 0 && (
           <View style={{
             marginHorizontal: 18, marginBottom: 16, borderRadius: 16,
-            backgroundColor: C.green600, padding: 16,
+            backgroundColor: C.brand600, padding: 16,
             flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
           }}>
             <Text style={{ fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,.85)' }}>
               Total contribué
             </Text>
             <Text style={{ fontSize: 22, fontWeight: '800', color: '#fff', fontVariant: ['tabular-nums'] }}>
-              {fmtEur(totalGiven)}
+              {fmtKMF(totalGiven)}
             </Text>
           </View>
         )}
@@ -69,7 +69,7 @@ export default function SuivisScreen() {
             <>
               <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }}>Dernières nouvelles</Text>
               {logs.map((e, i) => {
-                const c = C.green600;
+                const c = C.brand600;
                 return (
                   <View key={i} style={{
                     flexDirection: 'row', gap: 13, alignItems: 'flex-start',

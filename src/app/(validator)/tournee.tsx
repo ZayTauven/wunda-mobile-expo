@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View, Text, Pressable } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { getTasks } from '@/lib/api';
-import { C, fmtEur } from '@/constants/colors';
+import { C, fmtKMF } from '@/constants/colors';
 
 export default function TourneeScreen() {
   const router = useRouter();
@@ -44,7 +44,7 @@ export default function TourneeScreen() {
           </View>
           {/* Route dots */}
           {[
-            { x: 80, y: 75, c: C.green600, n: 2 },
+            { x: 80, y: 75, c: C.brand600, n: 2 },
             { x: 180, y: 115, c: C.catWater, n: 1 },
             { x: 140, y: 160, c: C.stDispute, n: 1 },
           ].map((p, i) => (
@@ -87,14 +87,14 @@ export default function TourneeScreen() {
               >
                 <View style={{
                   width: 34, height: 34, borderRadius: 17,
-                  backgroundColor: C.green600, alignItems: 'center', justifyContent: 'center',
+                  backgroundColor: C.brand600, alignItems: 'center', justifyContent: 'center',
                 }}>
                   <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{i + 1}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }} numberOfLines={1}>{t.title}</Text>
                   <Text style={{ fontSize: 12.5, color: C.text3, marginTop: 2 }}>
-                    {t.proofs_count ?? 0} preuve{(t.proofs_count ?? 0) !== 1 ? 's' : ''} · {fmtEur(t.budget)}
+                    {t.proofs_count ?? 0} preuve{(t.proofs_count ?? 0) !== 1 ? 's' : ''} · {fmtKMF(t.budget)}
                   </Text>
                 </View>
                 <Text style={{ color: C.text3, fontSize: 18 }}>›</Text>

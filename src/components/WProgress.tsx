@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { C } from '@/constants/colors';
 
 export default function WProgress({
-  value, color = C.green600, height = 7,
+  value, color = C.brand600, height = 7,
 }: { value: number; color?: string; height?: number }) {
   return (
     <View style={{ height, borderRadius: 99, backgroundColor: C.surface3, overflow: 'hidden' }}>

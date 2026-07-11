@@ -2,7 +2,7 @@ import { View, Text, Pressable } from 'react-native';
 import WProgress from './WProgress';
 import WPill from './WPill';
 import WCover from './WCover';
-import { C, INI_STATUS_META, fmtEur } from '@/constants/colors';
+import { C, INI_STATUS_META, fmtKMF } from '@/constants/colors';
 
 interface Props {
   ini: any;
@@ -47,11 +47,11 @@ export default function InitiativeCard({ ini, onPress, featured = false }: Props
             <Text style={{ fontSize: 13, color: C.text3 }}>En attente de contrôle</Text>
           ) : (
             <Text style={{ fontSize: 14, fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>
-              {fmtEur(raised)}{' '}
-              <Text style={{ fontWeight: '400', color: C.text3, fontSize: 12.5 }}>/ {fmtEur(goal)}</Text>
+              {fmtKMF(raised)}{' '}
+              <Text style={{ fontWeight: '400', color: C.text3, fontSize: 12.5 }}>/ {fmtKMF(goal)}</Text>
             </Text>
           )}
-          <Text style={{ fontSize: 12.5, fontWeight: '600', color: C.green600 }}>
+          <Text style={{ fontSize: 12.5, fontWeight: '600', color: C.brand600 }}>
             {pct}%
           </Text>
         </View>

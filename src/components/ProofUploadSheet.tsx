@@ -147,7 +147,7 @@ export default function ProofUploadSheet({
                   backgroundColor: pressed ? C.surface3 : C.surface2,
                 })}
               >
-                <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.green600, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.brand600, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ fontSize: 22 }}>📷</Text>
                 </View>
                 <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text }}>Appareil photo</Text>
@@ -193,7 +193,7 @@ export default function ProofUploadSheet({
             onPress={submit}
             disabled={uploading || !asset}
             style={({ pressed }) => ({
-              backgroundColor: pressed ? C.green700 : C.green600,
+              backgroundColor: pressed ? C.brand700 : C.brand600,
               borderRadius: 14, padding: 15, alignItems: 'center',
               opacity: uploading || !asset ? 0.55 : 1,
             })}

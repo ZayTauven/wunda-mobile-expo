@@ -39,7 +39,7 @@ export default function ActiviteScreen() {
             </Text>
           ) : (
             logs.map((e, i) => {
-              const c = C.green600;
+              const c = C.brand600;
               return (
                 <View key={i} style={{
                   flexDirection: 'row', gap: 13, paddingVertical: 14,

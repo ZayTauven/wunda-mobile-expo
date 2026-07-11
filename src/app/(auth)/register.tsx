@@ -67,7 +67,7 @@ export default function RegisterScreen() {
     const roleLabel = ROLES.find((r) => r.value === form.role)?.label ?? '';
     return (
       <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 18 }}>
-        <View style={{ width: 92, height: 92, borderRadius: 46, backgroundColor: C.green50, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 92, height: 92, borderRadius: 46, backgroundColor: C.brand50, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontSize: 44 }}>📨</Text>
         </View>
         <Text style={{ fontSize: 24, fontWeight: '800', letterSpacing: -0.4, color: C.text, textAlign: 'center' }}>
@@ -80,7 +80,7 @@ export default function RegisterScreen() {
         <Pressable
           onPress={() => router.replace('/(auth)/login')}
           style={({ pressed }) => ({
-            backgroundColor: pressed ? C.green700 : C.green600,
+            backgroundColor: pressed ? C.brand700 : C.brand600,
             borderRadius: 14, padding: 16, alignItems: 'center', width: '100%', marginTop: 6,
           })}
         >
@@ -100,9 +100,9 @@ export default function RegisterScreen() {
         {/* Header */}
         <View style={{ alignItems: 'center', marginBottom: 28 }}>
           <View style={{
-            width: 56, height: 56, borderRadius: 16, backgroundColor: C.green600,
+            width: 56, height: 56, borderRadius: 16, backgroundColor: C.brand600,
             alignItems: 'center', justifyContent: 'center', marginBottom: 14,
-            boxShadow: `0 8px 24px ${C.green600}50`,
+            boxShadow: `0 8px 24px ${C.brand600}50`,
           }}>
             <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800' }}>W</Text>
           </View>
@@ -123,13 +123,13 @@ export default function RegisterScreen() {
                 onPress={() => set('role', r.value)}
                 style={{
                   flex: 1, padding: 14, borderRadius: 16, gap: 4,
-                  borderWidth: 1.5, borderColor: active ? C.green600 : C.border,
-                  backgroundColor: active ? C.green50 : C.surface,
+                  borderWidth: 1.5, borderColor: active ? C.brand600 : C.border,
+                  backgroundColor: active ? C.brand50 : C.surface,
                 }}
               >
                 <Text style={{ fontSize: 24 }}>{r.emoji}</Text>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: active ? C.green700 : C.text }}>{r.label}</Text>
-                <Text style={{ fontSize: 11.5, color: active ? C.green700 : C.text3, lineHeight: 15 }}>{r.sub}</Text>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: active ? C.brand700 : C.text }}>{r.label}</Text>
+                <Text style={{ fontSize: 11.5, color: active ? C.brand700 : C.text3, lineHeight: 15 }}>{r.sub}</Text>
               </Pressable>
             );
           })}
@@ -175,8 +175,8 @@ export default function RegisterScreen() {
                     onPress={() => set('locality', l.id)}
                     style={{
                       paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12,
-                      backgroundColor: active ? C.green600 : C.surface2,
-                      borderWidth: 1, borderColor: active ? C.green600 : C.border,
+                      backgroundColor: active ? C.brand600 : C.surface2,
+                      borderWidth: 1, borderColor: active ? C.brand600 : C.border,
                     }}
                   >
                     <Text style={{ fontSize: 14, fontWeight: '600', color: active ? '#fff' : C.text }}>{l.name}</Text>
@@ -194,8 +194,8 @@ export default function RegisterScreen() {
           <Pressable onPress={() => set('is_diaspora', !form.is_diaspora)} style={{ flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 4 }}>
             <View style={{
               width: 44, height: 26, borderRadius: 13,
-              backgroundColor: form.is_diaspora ? C.green600 : C.surface3,
-              borderWidth: 1, borderColor: form.is_diaspora ? C.green600 : C.border2,
+              backgroundColor: form.is_diaspora ? C.brand600 : C.surface3,
+              borderWidth: 1, borderColor: form.is_diaspora ? C.brand600 : C.border2,
               justifyContent: 'center', paddingHorizontal: 2,
             }}>
               <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff', transform: [{ translateX: form.is_diaspora ? 18 : 0 }] }} />
@@ -215,9 +215,9 @@ export default function RegisterScreen() {
             onPress={handleRegister}
             disabled={loading}
             style={({ pressed }) => ({
-              backgroundColor: pressed ? C.green700 : C.green600,
+              backgroundColor: pressed ? C.brand700 : C.brand600,
               borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 6,
-              opacity: loading ? 0.7 : 1, boxShadow: `0 4px 14px ${C.green600}44`,
+              opacity: loading ? 0.7 : 1, boxShadow: `0 4px 14px ${C.brand600}44`,
             })}
           >
             {loading ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Créer mon compte</Text>}
@@ -225,7 +225,7 @@ export default function RegisterScreen() {
 
           <Pressable onPress={() => router.replace('/(auth)/login')} style={{ alignItems: 'center', marginTop: 10 }}>
             <Text style={{ fontSize: 13.5, color: C.text2 }}>
-              Déjà inscrit ? <Text style={{ fontWeight: '700', color: C.green700 }}>Se connecter</Text>
+              Déjà inscrit ? <Text style={{ fontWeight: '700', color: C.brand700 }}>Se connecter</Text>
             </Text>
           </Pressable>
         </View>

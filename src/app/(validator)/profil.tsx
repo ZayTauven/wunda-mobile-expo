@@ -35,10 +35,10 @@ export default function ValidatorProfilScreen() {
   }
 
   const LOG_META: Record<string, { icon: string; color: string }> = {
-    TASK_VALIDATED:   { icon: '✓',  color: C.green600 },
+    TASK_VALIDATED:   { icon: '✓',  color: C.brand600 },
     TASK_REJECTED:    { icon: '✕',  color: C.stReject },
     PROOF_ADDED:      { icon: '📷', color: C.stDoing  },
-    CONTRIBUTION:     { icon: '💶', color: C.green600 },
+    CONTRIBUTION:     { icon: '💶', color: C.brand600 },
     MILESTONE_FUNDED: { icon: '💰', color: C.stDone   },
   };
 
@@ -74,7 +74,7 @@ export default function ValidatorProfilScreen() {
             </Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <WPill label={isChef ? 'Chef vérifié' : 'Agent vérifié'} color={C.green600} />
+            <WPill label={isChef ? 'Chef vérifié' : 'Agent vérifié'} color={C.brand600} />
             <WPill label="Niveau 3" color={C.stDone} />
           </View>
           <Pressable
@@ -114,7 +114,7 @@ export default function ValidatorProfilScreen() {
             borderWidth: 1, borderColor: C.border, overflow: 'hidden',
           }}>
             {logs.length > 0 ? logs.map((e, i) => {
-              const meta = LOG_META[e.action] ?? { icon: '⚡', color: C.green600 };
+              const meta = LOG_META[e.action] ?? { icon: '⚡', color: C.brand600 };
               return (
                 <View key={i} style={{
                   flexDirection: 'row', alignItems: 'center', gap: 12,
@@ -141,7 +141,7 @@ export default function ValidatorProfilScreen() {
               );
             }) : (
               [
-                ['✓', C.green600, 'Validé « Charpente neuve »', 'il y a 2h'],
+                ['✓', C.brand600, 'Validé « Charpente neuve »', 'il y a 2h'],
                 ['✕', C.stReject, 'Rejeté « Devis carrelage »', 'hier'],
                 ['📷', C.stDoing, 'Preuve ajoutée à « Toiture »', '23 mars'],
               ].map(([ic, c, lb, w], i, arr) => (

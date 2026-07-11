@@ -10,7 +10,7 @@ import { getStoredUser } from '@/lib/auth';
 import WCover from '@/components/WCover';
 import WPill from '@/components/WPill';
 import ProofUploadSheet from '@/components/ProofUploadSheet';
-import { C, fmtEur } from '@/constants/colors';
+import { C, fmtKMF } from '@/constants/colors';
 
 const CHECKLIST = [
   'Travaux conformes à la description',
@@ -67,14 +67,14 @@ export default function ValTaskDetailScreen() {
   if (loading) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}>
-        <ActivityIndicator color={C.green600} />
+        <ActivityIndicator color={C.brand600} />
       </View>
     );
   }
   if (!task) return null;
 
   const kind = task.cover ?? 'school';
-  const tone = { school: C.catSchool, water: C.catWater, market: C.catMarket, health: C.catHealth, solar: C.catSolar, road: C.catRoad }[kind as string] ?? C.green600;
+  const tone = { school: C.catSchool, water: C.catWater, market: C.catMarket, health: C.catHealth, solar: C.catSolar, road: C.catRoad }[kind as string] ?? C.brand600;
   const proofs: any[] = task.proofs ?? [];
   const isChef = user?.role === 'chef_locality';
 
@@ -87,7 +87,7 @@ export default function ValTaskDetailScreen() {
         <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 20 }}>
           <View style={{
             width: 100, height: 100, borderRadius: 50,
-            backgroundColor: ok ? C.green50 : `${C.stReject}18`,
+            backgroundColor: ok ? C.brand50 : `${C.stReject}18`,
             alignItems: 'center', justifyContent: 'center',
           }}>
             <Text style={{ fontSize: 48 }}>{ok ? '🔒' : '✕'}</Text>
@@ -108,7 +108,7 @@ export default function ValTaskDetailScreen() {
             }}>
               <Text style={{ fontSize: 18 }}>💰</Text>
               <Text style={{ fontSize: 14, fontWeight: '600', color: C.text, flex: 1 }}>Palier finançable</Text>
-              <Text style={{ fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>{fmtEur(task.budget)}</Text>
+              <Text style={{ fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>{fmtKMF(task.budget)}</Text>
             </View>
           )}
           {ok && (
@@ -119,7 +119,7 @@ export default function ValTaskDetailScreen() {
           <Pressable
             onPress={() => router.back()}
             style={({ pressed }) => ({
-              backgroundColor: pressed ? C.green700 : C.green600,
+              backgroundColor: pressed ? C.brand700 : C.brand600,
               borderRadius: 14, padding: 15, alignItems: 'center', width: '100%',
             })}
           >
@@ -149,7 +149,7 @@ export default function ValTaskDetailScreen() {
             </Text>
             <View style={{ flexDirection: 'row', gap: 14, marginTop: 10 }}>
               <Text style={{ fontSize: 13, color: C.text3 }}>
-                💶 <Text style={{ fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>{fmtEur(task.budget)}</Text>
+                💶 <Text style={{ fontWeight: '700', color: C.text, fontVariant: ['tabular-nums'] }}>{fmtKMF(task.budget)}</Text>
               </Text>
               {task.deadline && <Text style={{ fontSize: 13, color: C.text3 }}>🕐 {task.deadline}</Text>}
             </View>
@@ -204,7 +204,7 @@ export default function ValTaskDetailScreen() {
                         onPress={() => setActiveProof(i)}
                         style={{
                           flex: 1, height: 52, borderRadius: 11, overflow: 'hidden',
-                          borderWidth: 2, borderColor: activeProof === i ? C.green600 : 'transparent',
+                          borderWidth: 2, borderColor: activeProof === i ? C.brand600 : 'transparent',
                           backgroundColor: `${tone}20`,
                         }}
                       >
@@ -253,8 +253,8 @@ export default function ValTaskDetailScreen() {
                   <View style={{
                     width: 24, height: 24, borderRadius: 7,
                     borderWidth: 2,
-                    borderColor: checks[i] ? C.green600 : C.border2,
-                    backgroundColor: checks[i] ? C.green600 : 'transparent',
+                    borderColor: checks[i] ? C.brand600 : C.border2,
+                    backgroundColor: checks[i] ? C.brand600 : 'transparent',
                     alignItems: 'center', justifyContent: 'center',
                   }}>
                     {checks[i] && <Text style={{ color: '#fff', fontSize: 14, fontWeight: '900' }}>✓</Text>}
@@ -335,10 +335,10 @@ export default function ValTaskDetailScreen() {
             onPress={() => handleValidate('approved')}
             disabled={saving}
             style={({ pressed }) => ({
-              flex: 2, backgroundColor: pressed ? C.green700 : C.green600,
+              flex: 2, backgroundColor: pressed ? C.brand700 : C.brand600,
               borderRadius: 14, padding: 15, alignItems: 'center',
               flexDirection: 'row', justifyContent: 'center', gap: 8,
-              boxShadow: `0 4px 14px ${C.green600}44`,
+              boxShadow: `0 4px 14px ${C.brand600}44`,
               opacity: saving ? 0.7 : 1,
             })}
           >

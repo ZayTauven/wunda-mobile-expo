@@ -17,7 +17,7 @@ const SLOTS: { type: string; label: string; hint: string; required: boolean }[] 
 const STATUS_META: Record<string, { icon: string; label: string; color: string; sub: string }> = {
   none:     { icon: '🪪', label: 'Identité non vérifiée', color: C.stTodo,   sub: 'Ajoutez vos documents pour lancer la vérification.' },
   pending:  { icon: '⏳', label: 'Vérification en cours',  color: C.stDoing,  sub: 'Vos documents sont en attente de validation par un administrateur.' },
-  verified: { icon: '✅', label: 'Identité vérifiée',      color: C.green600, sub: 'Votre identité a été confirmée. Merci !' },
+  verified: { icon: '✅', label: 'Identité vérifiée',      color: C.brand600, sub: 'Votre identité a été confirmée. Merci !' },
   rejected: { icon: '⚠️', label: 'Documents rejetés',      color: C.stReject, sub: 'Veuillez soumettre à nouveau des documents conformes.' },
 };
 
@@ -131,7 +131,7 @@ export default function KycSheet({ visible, user, onClose, onUpdated }: Props) {
                       <Text style={{ fontSize: 14, fontWeight: '700', color: C.text, flex: 1 }}>
                         {slot.label}{slot.required ? ' *' : ''}
                       </Text>
-                      {doc && <Text style={{ fontSize: 16, color: C.green600 }}>✓</Text>}
+                      {doc && <Text style={{ fontSize: 16, color: C.brand600 }}>✓</Text>}
                     </View>
                     {uri ? (
                       <Image source={{ uri }} style={{ width: '100%', height: 150, backgroundColor: C.surface2 }} contentFit="cover" />
@@ -143,7 +143,7 @@ export default function KycSheet({ visible, user, onClose, onUpdated }: Props) {
                     {!locked && (
                       <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.border }}>
                         <Pressable disabled={isUp} onPress={() => pickAndUpload(slot.type, true)} style={({ pressed }) => ({ flex: 1, padding: 12, alignItems: 'center', backgroundColor: pressed ? C.surface3 : C.surface })}>
-                          {isUp ? <ActivityIndicator color={C.green600} /> : <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text }}>📷 Photo</Text>}
+                          {isUp ? <ActivityIndicator color={C.brand600} /> : <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text }}>📷 Photo</Text>}
                         </Pressable>
                         <Pressable disabled={isUp} onPress={() => pickAndUpload(slot.type, false)} style={({ pressed }) => ({ flex: 1, padding: 12, alignItems: 'center', backgroundColor: pressed ? C.surface3 : C.surface, borderLeftWidth: 1, borderLeftColor: C.border })}>
                           <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text }}>🖼️ Galerie</Text>

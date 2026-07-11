@@ -5,14 +5,17 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { getInitiative, createContribution, getActivityLogs, mediaUrl } from '@/lib/api';
+import { getInitiative, createContribution, getActivityLogs, getReputations, mediaUrl } from '@/lib/api';
 import WProgress from '@/components/WProgress';
 import WPill from '@/components/WPill';
 import WCover from '@/components/WCover';
+import BeforeAfter from '@/components/BeforeAfter';
+import ChatSheet from '@/components/ChatSheet';
+import ContestSheet from '@/components/ContestSheet';
 import WAvatar, { initials, avatarColor } from '@/components/WAvatar';
-import { C, INI_STATUS_META, fmtEur } from '@/constants/colors';
+import { C, INI_STATUS_META, fmtKMF } from '@/constants/colors';
 
-const AMOUNTS = [50, 100, 250, 500, 1000];
+const AMOUNTS = [5000, 10000, 25000, 50000, 100000];
 const METHODS = [
   { value: 'orange_money', label: 'Orange Money',   emoji: '📱' },
   { value: 'mvola',        label: 'MVola (Comores)', emoji: '📲' },
@@ -28,15 +31,24 @@ export default function IniDetailScreen() {
   const [logs, setLogs] = useState<any[]>([]);
   const [seg, setSeg] = useState<'apercu' | 'preuves' | 'journal'>('apercu');
   const [loading, setLoading] = useState(true);
+  const [repScore, setRepScore] = useState<number | null>(null);
 
   // Contribute sheet
   const [showSheet, setShowSheet] = useState(false);
-  const [amount, setAmount] = useState(100);
+  const [amount, setAmount] = useState(10000);
   const [customAmt, setCustomAmt] = useState('');
   const [method, setMethod] = useState('orange_money');
   const [isAnon, setIsAnon] = useState(false);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
+
+  // Salon + signalement
+  const [showChat, setShowChat] = useState(false);
+  const [contestTask, setContestTask] = useState<{ id: number; title: string } | null>(null);
+
+  function reload() {
+    return getInitiative(Number(id)).then(setIni).catch(() => {});
+  }
 
   useEffect(() => {
     Promise.all([
@@ -45,6 +57,14 @@ export default function IniDetailScreen() {
     ]).then(([data, ls]) => {
       setIni(data);
       setLogs(Array.isArray(ls) ? ls : ls.results ?? []);
+      if (data?.owner) {
+        getReputations({ user: data.owner })
+          .then((rep) => {
+            const list = Array.isArray(rep) ? rep : rep.results ?? [];
+            if (list[0]?.score != null) setRepScore(Math.round(Number(list[0].score)));
+          })
+          .catch(() => {});
+      }
     }).catch(console.error).finally(() => setLoading(false));
   }, [id]);
 
@@ -70,7 +90,7 @@ export default function IniDetailScreen() {
   if (loading) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}>
-        <ActivityIndicator color={C.green600} />
+        <ActivityIndicator color={C.brand600} />
       </View>
     );
   }
@@ -84,7 +104,11 @@ export default function IniDetailScreen() {
   const canContribute = ['OPEN', 'FUNDED', 'IN_PROGRESS'].includes(ini.status);
   const ownerInit = ini.owner_name?.split(' ').map((w: string) => w[0]).join('').slice(0, 2) ?? 'P';
 
-  const proofs: any[] = ini.milestones?.flatMap((m: any) => m.tasks?.flatMap((t: any) => t.proofs ?? []) ?? []) ?? [];
+  const proofs: any[] = ini.milestones?.flatMap((m: any) =>
+    m.tasks?.flatMap((t: any) =>
+      (t.proofs ?? []).map((p: any) => ({ ...p, _taskId: t.id, _taskTitle: t.title, _taskStatus: t.status }))
+    ) ?? []
+  ) ?? [];
 
   return (
     <>
@@ -122,7 +146,7 @@ export default function IniDetailScreen() {
               📍 {ini.locality_name ?? ''}
             </Text>
 
-            {/* Porteur */}
+            {/* Porteur + réputation (RM-12) */}
             <View style={{
               flexDirection: 'row', alignItems: 'center', gap: 11,
               marginTop: 16, padding: 12, backgroundColor: C.surface2,
@@ -135,16 +159,42 @@ export default function IniDetailScreen() {
                 </Text>
                 <Text style={{ fontSize: 15, fontWeight: '600', color: C.text }}>{ini.owner_name}</Text>
               </View>
+              {repScore != null && (
+                <View style={{ alignItems: 'center', gap: 1 }}>
+                  <View style={{
+                    width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+                    backgroundColor: C.surface,
+                    borderWidth: 2.5,
+                    borderColor: repScore >= 70 ? C.stValid : repScore >= 45 ? C.gold : C.stReject,
+                  }}>
+                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: C.text, fontVariant: ['tabular-nums'] }}>
+                      {repScore}
+                    </Text>
+                  </View>
+                  <Text style={{ fontSize: 9.5, color: C.text3, fontWeight: '600' }}>réputation</Text>
+                </View>
+              )}
+              <Pressable
+                onPress={() => setShowChat(true)}
+                style={({ pressed }) => ({
+                  flexDirection: 'row', alignItems: 'center', gap: 6,
+                  backgroundColor: pressed ? C.brand700 : C.brand600,
+                  borderRadius: 12, paddingHorizontal: 13, paddingVertical: 10,
+                })}
+              >
+                <Text style={{ fontSize: 14 }}>💬</Text>
+                <Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>Salon</Text>
+              </Pressable>
             </View>
 
             {/* Funding */}
             <View style={{ marginTop: 18, gap: 10 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <Text style={{ fontSize: 24, fontWeight: '800', color: C.text, fontVariant: ['tabular-nums'] }}>
-                  {fmtEur(raised)}
+                  {fmtKMF(raised)}
                 </Text>
                 <Text style={{ fontSize: 14, color: C.text3, fontWeight: '600' }}>
-                  sur {fmtEur(goal)}
+                  sur {fmtKMF(goal)}
                 </Text>
               </View>
               <WProgress value={pct} height={10} />
@@ -191,6 +241,7 @@ export default function IniDetailScreen() {
             {seg === 'apercu' && (
               <View style={{ marginTop: 16, gap: 12 }}>
                 <Text style={{ fontSize: 14.5, color: C.text2, lineHeight: 22 }}>{ini.description}</Text>
+                <BeforeAfter image={ini.image} imageAfter={ini.image_after} />
                 <Text style={{ fontSize: 15, fontWeight: '700', color: C.text, marginTop: 4 }}>
                   Paliers ({ini.milestones?.length ?? 0})
                 </Text>
@@ -200,7 +251,7 @@ export default function IniDetailScreen() {
                     <View key={m.id} style={{ flexDirection: 'row', gap: 12, paddingVertical: 4 }}>
                       <View style={{
                         width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
-                        backgroundColor: allValid ? C.green600 : C.surface3,
+                        backgroundColor: allValid ? C.brand600 : C.surface3,
                       }}>
                         <Text style={{ color: allValid ? '#fff' : C.text3, fontSize: 12, fontWeight: '700' }}>
                           {allValid ? '✓' : String(i + 1)}
@@ -209,7 +260,7 @@ export default function IniDetailScreen() {
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 14, fontWeight: '600', color: C.text }}>{m.title}</Text>
                         <Text style={{ fontSize: 12.5, color: C.text3, marginTop: 2 }}>
-                          {m.tasks?.length ?? 0} tâches · {fmtEur(m.budget)}
+                          {m.tasks?.length ?? 0} tâches · {fmtKMF(m.budget)}
                         </Text>
                       </View>
                     </View>
@@ -245,6 +296,18 @@ export default function IniDetailScreen() {
                       {p.status === 'VALIDATED' && (
                         <Text style={{ fontSize: 16 }}>🔒</Text>
                       )}
+                      {(p._taskStatus === 'DONE' || p._taskStatus === 'CONTESTED') && (
+                        <Pressable
+                          onPress={() => setContestTask({ id: p._taskId, title: p._taskTitle })}
+                          style={{
+                            paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10,
+                            backgroundColor: `${C.stDispute}14`,
+                            borderWidth: 1, borderColor: `${C.stDispute}35`,
+                          }}
+                        >
+                          <Text style={{ fontSize: 11.5, fontWeight: '700', color: C.stDispute }}>Signaler</Text>
+                        </Pressable>
+                      )}
                     </View>
                   ); })
                 )}
@@ -264,7 +327,7 @@ export default function IniDetailScreen() {
                     }}>
                       <View style={{
                         width: 32, height: 32, borderRadius: 9,
-                        backgroundColor: `${C.green600}20`, alignItems: 'center', justifyContent: 'center',
+                        backgroundColor: `${C.brand600}20`, alignItems: 'center', justifyContent: 'center',
                       }}>
                         <Text style={{ fontSize: 14 }}>⚡</Text>
                       </View>
@@ -296,13 +359,13 @@ export default function IniDetailScreen() {
             <Pressable
               onPress={() => { setDone(false); setShowSheet(true); }}
               style={({ pressed }) => ({
-                backgroundColor: pressed ? C.green700 : C.green600,
+                backgroundColor: pressed ? C.brand700 : C.brand600,
                 borderRadius: 15, padding: 16, alignItems: 'center',
-                boxShadow: `0 4px 14px ${C.green600}44`,
+                boxShadow: `0 4px 14px ${C.brand600}44`,
               })}
             >
               <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>
-                💶 Contribuer à ce projet
+                🪙 Contribuer à cette initiative
               </Text>
             </Pressable>
           </View>
@@ -355,7 +418,7 @@ export default function IniDetailScreen() {
                   )}
 
                   {/* Amount grid */}
-                  <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text2, marginBottom: 10 }}>Montant (€)</Text>
+                  <Text style={{ fontSize: 13.5, fontWeight: '600', color: C.text2, marginBottom: 10 }}>Montant (KMF)</Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
                     {AMOUNTS.map((a) => (
                       <Pressable
@@ -365,15 +428,15 @@ export default function IniDetailScreen() {
                           flex: 1, minWidth: '28%', paddingVertical: 18, borderRadius: 15,
                           alignItems: 'center',
                           borderWidth: 1.5,
-                          borderColor: amount === a && !customAmt ? C.green600 : C.border,
-                          backgroundColor: amount === a && !customAmt ? C.green50 : C.surface,
+                          borderColor: amount === a && !customAmt ? C.brand600 : C.border,
+                          backgroundColor: amount === a && !customAmt ? C.brand50 : C.surface,
                         }}
                       >
                         <Text style={{
-                          fontSize: 19, fontWeight: '700', color: amount === a && !customAmt ? C.green700 : C.text,
+                          fontSize: 17, fontWeight: '700', color: amount === a && !customAmt ? C.brand700 : C.text,
                           fontVariant: ['tabular-nums'],
                         }}>
-                          {a}€
+                          {new Intl.NumberFormat('fr-FR').format(a)}
                         </Text>
                       </Pressable>
                     ))}
@@ -384,8 +447,8 @@ export default function IniDetailScreen() {
                       keyboardType="numeric"
                       style={{
                         flex: 1, minWidth: '28%', paddingVertical: 18, borderRadius: 15, textAlign: 'center',
-                        borderWidth: 1.5, borderColor: customAmt ? C.green600 : C.border,
-                        backgroundColor: customAmt ? C.green50 : C.surface,
+                        borderWidth: 1.5, borderColor: customAmt ? C.brand600 : C.border,
+                        backgroundColor: customAmt ? C.brand50 : C.surface,
                         fontSize: 16, fontWeight: '700', color: C.text,
                       }}
                     />
@@ -401,13 +464,13 @@ export default function IniDetailScreen() {
                         style={{
                           flexDirection: 'row', alignItems: 'center', gap: 12,
                           padding: 14, borderRadius: 15, borderWidth: 1.5,
-                          borderColor: method === m.value ? C.green600 : C.border,
-                          backgroundColor: method === m.value ? C.green50 : C.surface,
+                          borderColor: method === m.value ? C.brand600 : C.border,
+                          backgroundColor: method === m.value ? C.brand50 : C.surface,
                         }}
                       >
                         <Text style={{ fontSize: 20 }}>{m.emoji}</Text>
                         <Text style={{ fontSize: 15, fontWeight: '600', color: C.text }}>{m.label}</Text>
-                        {method === m.value && <Text style={{ marginLeft: 'auto', color: C.green600, fontSize: 16 }}>✓</Text>}
+                        {method === m.value && <Text style={{ marginLeft: 'auto', color: C.brand600, fontSize: 16 }}>✓</Text>}
                       </Pressable>
                     ))}
                   </View>
@@ -419,8 +482,8 @@ export default function IniDetailScreen() {
                   >
                     <View style={{
                       width: 40, height: 23, borderRadius: 12,
-                      backgroundColor: isAnon ? C.green600 : C.surface3,
-                      borderWidth: 1, borderColor: isAnon ? C.green600 : C.border2,
+                      backgroundColor: isAnon ? C.brand600 : C.surface3,
+                      borderWidth: 1, borderColor: isAnon ? C.brand600 : C.border2,
                       justifyContent: 'center', paddingHorizontal: 2,
                     }}>
                       <View style={{
@@ -438,7 +501,7 @@ export default function IniDetailScreen() {
                     onPress={handleContribute}
                     disabled={saving}
                     style={({ pressed }) => ({
-                      backgroundColor: pressed ? C.green700 : C.green600,
+                      backgroundColor: pressed ? C.brand700 : C.brand600,
                       borderRadius: 15, padding: 16, alignItems: 'center',
                       opacity: saving ? 0.7 : 1,
                     })}
@@ -447,7 +510,7 @@ export default function IniDetailScreen() {
                       <ActivityIndicator color="#fff" />
                     ) : (
                       <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>
-                        Valider la contribution · {fmtEur(customAmt || amount)}
+                        Valider la contribution · {fmtKMF(customAmt || amount)}
                       </Text>
                     )}
                   </Pressable>
@@ -457,7 +520,7 @@ export default function IniDetailScreen() {
                 <View style={{ alignItems: 'center', paddingVertical: 16, gap: 14 }}>
                   <View style={{
                     width: 80, height: 80, borderRadius: 40,
-                    backgroundColor: C.green50, alignItems: 'center', justifyContent: 'center',
+                    backgroundColor: C.brand50, alignItems: 'center', justifyContent: 'center',
                   }}>
                     <Text style={{ fontSize: 36 }}>✅</Text>
                   </View>
@@ -466,12 +529,12 @@ export default function IniDetailScreen() {
                   </Text>
                   <Text style={{ fontSize: 14, color: C.text2, textAlign: 'center', lineHeight: 20 }}>
                     Un reçu sera émis dès confirmation du paiement.{'\n'}
-                    Chaque euro est traçable jusqu'à la réalisation terrain.
+                    Chaque franc est traçable jusqu'à la réalisation terrain.
                   </Text>
                   <Pressable
                     onPress={() => setShowSheet(false)}
                     style={{
-                      backgroundColor: C.green600, borderRadius: 14, padding: 15,
+                      backgroundColor: C.brand600, borderRadius: 14, padding: 15,
                       alignItems: 'center', width: '100%', marginTop: 6,
                     }}
                   >
@@ -482,6 +545,23 @@ export default function IniDetailScreen() {
             </Pressable>
           </Pressable>
         </Modal>
+
+        {/* Salon de discussion de l'initiative */}
+        <ChatSheet
+          initiativeId={Number(id)}
+          title={ini.title}
+          visible={showChat}
+          onClose={() => setShowChat(false)}
+        />
+
+        {/* Signalement d'incohérence (contestation) */}
+        <ContestSheet
+          taskId={contestTask?.id ?? null}
+          taskTitle={contestTask?.title ?? ''}
+          visible={contestTask != null}
+          onClose={() => setContestTask(null)}
+          onFiled={reload}
+        />
       </View>
     </>
   );

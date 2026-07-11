@@ -56,10 +56,10 @@ export default function LoginScreen() {
         <View style={{ alignItems: 'center', marginBottom: 48 }}>
           <View style={{
             width: 64, height: 64, borderRadius: 18,
-            backgroundColor: C.green600,
+            backgroundColor: C.brand600,
             alignItems: 'center', justifyContent: 'center',
             marginBottom: 16,
-            boxShadow: `0 8px 24px ${C.green600}50`,
+            boxShadow: `0 8px 24px ${C.brand600}50`,
           }}>
             <Text style={{ color: '#fff', fontSize: 28, fontWeight: '800' }}>W</Text>
           </View>
@@ -125,11 +125,11 @@ export default function LoginScreen() {
             onPress={handleLogin}
             disabled={loading}
             style={({ pressed }) => ({
-              backgroundColor: pressed ? C.green700 : C.green600,
+              backgroundColor: pressed ? C.brand700 : C.brand600,
               borderRadius: 14, padding: 15,
               alignItems: 'center', marginTop: 8,
               opacity: loading ? 0.7 : 1,
-              boxShadow: `0 4px 14px ${C.green600}44`,
+              boxShadow: `0 4px 14px ${C.brand600}44`,
             })}
           >
             {loading ? (
@@ -147,7 +147,7 @@ export default function LoginScreen() {
           >
             <Text style={{ fontSize: 14, color: C.text2 }}>
               Pas encore de compte ?{' '}
-              <Text style={{ fontWeight: '700', color: C.green700 }}>Rejoindre Wunda</Text>
+              <Text style={{ fontWeight: '700', color: C.brand700 }}>Rejoindre Wunda</Text>
             </Text>
           </Pressable>
         </View>

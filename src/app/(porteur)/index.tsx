@@ -5,8 +5,9 @@ import { getInitiatives, submitForReview } from '@/lib/api';
 import { getStoredUser } from '@/lib/auth';
 import InitiativeCard from '@/components/InitiativeCard';
 import WAvatar, { initials, avatarColor } from '@/components/WAvatar';
+import NotifBell from '@/components/NotifBell';
 import WPill from '@/components/WPill';
-import { C, fmtEur } from '@/constants/colors';
+import { C, fmtKMF } from '@/constants/colors';
 
 export default function PorteurHomeScreen() {
   const router = useRouter();
@@ -53,20 +54,23 @@ export default function PorteurHomeScreen() {
               Mes projets
             </Text>
           </View>
-          <WAvatar initials={init} color={C.stDoing} size={44} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <NotifBell />
+            <WAvatar initials={init} color={C.stDoing} size={44} />
+          </View>
         </View>
 
         {/* Summary banner */}
         <View style={{
           marginHorizontal: 18, borderRadius: 18, padding: 18, overflow: 'hidden',
-          backgroundColor: C.green700,
-          boxShadow: `0 6px 20px ${C.green700}44`,
+          backgroundColor: C.brand700,
+          boxShadow: `0 6px 20px ${C.brand700}44`,
         }}>
           <View style={{ flexDirection: 'row', gap: 20 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 12.5, fontWeight: '600', color: 'rgba(255,255,255,.85)' }}>Fonds reçus & tracés</Text>
               <Text style={{ fontSize: 27, fontWeight: '800', letterSpacing: -0.5, color: '#fff', marginTop: 4, fontVariant: ['tabular-nums'] }}>
-                {fmtEur(totalRaised)}
+                {fmtKMF(totalRaised)}
               </Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
@@ -81,7 +85,7 @@ export default function PorteurHomeScreen() {
           <Pressable
             onPress={() => router.push('/(porteur)/nouvelle')}
             style={({ pressed }) => ({
-              backgroundColor: pressed ? C.green700 : C.green600,
+              backgroundColor: pressed ? C.brand700 : C.brand600,
               borderRadius: 14, padding: 15, alignItems: 'center',
               flexDirection: 'row', justifyContent: 'center', gap: 8,
             })}
@@ -131,7 +135,7 @@ export default function PorteurHomeScreen() {
                     </View>
                     <View style={{ flex: 1, gap: 4 }}>
                       <Text style={{ fontSize: 15, fontWeight: '700', color: C.text }} numberOfLines={2}>{i.title}</Text>
-                      <Text style={{ fontSize: 12.5, color: C.text3 }}>{fmtEur(i.goal_amount)} · {i.milestones_count ?? 0} paliers</Text>
+                      <Text style={{ fontSize: 12.5, color: C.text3 }}>{fmtKMF(i.goal_amount)} · {i.milestones_count ?? 0} paliers</Text>
                       <WPill label={m.label} color={m.color} />
                     </View>
                     <Text style={{ fontSize: 22, color: C.text3 }}>›</Text>

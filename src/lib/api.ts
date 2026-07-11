@@ -85,6 +85,8 @@ export const getInitiative    = (id: number)                 => api.get(`/initia
 export const createInitiative = (data: object | FormData)    => api.post('/initiatives/', data, formCfg(data)).then((r) => r.data);
 export const updateInitiative = (id: number, data: object | FormData) => api.patch(`/initiatives/${id}/`, data, formCfg(data)).then((r) => r.data);
 export const submitForReview  = (id: number)                 => api.post(`/initiatives/${id}/submit_for_review/`).then((r) => r.data);
+export const startExecution   = (id: number)                 => api.post(`/initiatives/${id}/start_execution/`).then((r) => r.data);
+export const getInitiativeReviews = (id: number)             => api.get(`/initiatives/${id}/reviews/`).then((r) => r.data);
 
 // ── Milestones ────────────────────────────────────────────────────────────────
 export const createMilestone = (data: object) => api.post('/initiatives/milestones/', data).then((r) => r.data);
@@ -115,5 +117,31 @@ export const createContribution = (data: object)   => api.post('/contributions/'
 
 // ── Activity logs ─────────────────────────────────────────────────────────────
 export const getActivityLogs = (params?: object) => api.get('/activity-logs/', { params }).then((r) => r.data);
+
+// ── Contestations ─────────────────────────────────────────────────────────────
+export const getContests = (params?: object) => api.get('/contests/', { params }).then((r) => r.data);
+export const fileContest = (task: number, reason: string) =>
+  api.post('/contests/', { task, reason }).then((r) => r.data);
+export const resolveContest = (id: number, decision: 'UPHELD' | 'DISMISSED', note: string) =>
+  api.post(`/contests/${id}/resolve/`, { decision, note }).then((r) => r.data);
+
+// ── Réputation ────────────────────────────────────────────────────────────────
+export const getReputations  = (params?: object) => api.get('/reputation/', { params }).then((r) => r.data);
+export const getMyReputation = ()                => api.get('/reputation/me/').then((r) => r.data);
+
+// ── Notifications ─────────────────────────────────────────────────────────────
+export const getNotifications     = () => api.get('/comms/notifications/').then((r) => r.data);
+export const markNotificationRead = (id: number) =>
+  api.patch(`/comms/notifications/${id}/`, { is_read: true }).then((r) => r.data);
+export const markAllNotificationsRead = () =>
+  api.post('/comms/notifications/mark-all-read/').then((r) => r.data);
+
+// ── Salon de discussion ───────────────────────────────────────────────────────
+export const getInitiativeChat = (initiative: number) =>
+  api.get('/comms/for-initiative/', { params: { initiative } }).then((r) => r.data);
+export const getMessages = (chat: number) =>
+  api.get('/comms/messages/', { params: { chat } }).then((r) => r.data);
+export const sendMessage = (chat: number, content: string) =>
+  api.post('/comms/messages/', { chat, content }).then((r) => r.data);
 
 export default api;

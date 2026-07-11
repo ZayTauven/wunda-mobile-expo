@@ -37,6 +37,7 @@ export default function RootLayout() {
         <Stack.Screen name="(contrib)" />
         <Stack.Screen name="(porteur)" />
         <Stack.Screen name="(validator)" />
+        <Stack.Screen name="notifications" />
         <Stack.Screen name="index" />
       </Stack>
     </>
